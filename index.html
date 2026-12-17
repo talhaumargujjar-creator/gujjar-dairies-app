@@ -162,6 +162,8 @@ input[type=tel],input[type=month]{width:100%;min-height:48px;padding:10px 12px;b
 .fn{flex:1;min-width:0;line-height:1.25}
 .fn b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fn .hint{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frt{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;vertical-align:middle;white-space:nowrap;background:#e7f4ea;color:#1f7a3a}
+.frt-a{background:#e8eefc;color:#2e4791}.frt-t{background:#fff1dc;color:#9a5b00}.frt-k{background:#eee;color:#555}
 .fu{flex:none;width:58px;text-align:center;font-weight:700;font-size:15px;color:var(--bink)}
 .fhd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mut,#667);padding:6px 0 2px}.fhd>span:first-child{flex:1}.fhd>span:nth-child(3){width:84px;text-align:center}.fhd .fu{font-size:12px}
 .rtr{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0}
@@ -1464,7 +1466,11 @@ const FR={d:'Roz',a:'Ek din chhor kar',t:'Do din chhor kar',k:'Kabhi kabhi'},FRK
 function frAuto(id){const M=MEMO.frA||(MEMO.frA=(()=>{const o={},t=tz();for(let i=1;i<=14;i++){const C=S.dl.d[addDay(t,-i)]||{};for(const [c,L] of Object.entries(C))if(Object.entries(L).some(([k,e])=>k[0]!=='_'&&!e.del&&n(e.q)>0))o[c]=(o[c]||0)+1}return o})());const x=M[id]||0;return x>=10?'d':x>=6?'a':x>=4?'t':'k'}
 // Fixed on 16/11 (owner): every customer keeps the group saved on it (the app's 15/11 guess was written to all), so printed registers stay in order; a customer without one (a new one) goes last, under Kabhi kabhi, until the owner picks.
 const frOf=c=>FR[c.fr]?c.fr:'k';
-const byDl=(a,b)=>(FRK.indexOf(frOf(a))-FRK.indexOf(frOf(b)))||byOrd(a,b);
+// Owner (17/12): one route list, no groups. Customers follow the rider's route (ord) whether they take roz or ek din chhor kar;
+// how often they take is shown next to the name (frTag) and as a column on paper.
+const byDl=byOrd;
+const FRS={d:'Roz',a:'1 din chhor',t:'2 din chhor',k:'Kabhi kabhi'};
+const frTag=c=>`<span class="frt frt-${frOf(c)}">${FRS[frOf(c)]}</span>`;
 const custs=()=>S.dl.cs.filter(c=>!c.off).sort(byDl);
 // Usual milk a customer takes (owner, 17/12): the owner's own figure (cs.uq) or, when empty, the litres seen most often
 // on the days milk went in the last 30 days (a tie goes to the latest). Shown in entry, register and rider list.
@@ -1475,7 +1481,8 @@ function uqAuto(c){const M=MEMO.uqA||(MEMO.uqA=(()=>{const o={},t=tz();for(let i
 const uqOf=c=>has(c.uq)?n(c.uq):uqAuto(c.id);
 const uqTxt=c=>{const q=uqOf(c);return q?fq(q)+' L':''};
 // A heading above each group in a customer list.
-const frGroup=(C,fn)=>{let g=null;return C.map(c=>{const x=frOf(c),h=x!==g?`<div class="frh">${FR[x]} <span class="muted">(${C.filter(y=>frOf(y)===x).length})</span></div>`:'';g=x;return h+fn(c)}).join('')};
+// No group headings any more (owner, 17/12): plain list in route order.
+const frGroup=(C,fn)=>C.map(fn).join('');
 const dlines=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).filter(([i,e])=>!e.del&&i!=='_note');
 const dnote=(d,c)=>{const e=((S.dl.d[d]||{})[c]||{})._note;return e&&!e.del?e.n||'':''};
 const iname=id=>id==='_amt'?'Sheet wali raqam':(itm(id)||{name:'?'}).name;
@@ -1492,7 +1499,7 @@ function favs(c){const N={},G=MEMO.fav||(MEMO.fav={});
  return [...new Set([...top(N),...milk,...top(G)])].filter(i=>itm(i)&&!itm(i).off).slice(0,6)}
 function lastDay(c,d){for(const x of Object.keys(S.dl.d).filter(x=>x<d).sort().reverse())if(dlines(x,c).some(([i])=>i!=='_amt'))return x;return null}
 function dcard(c){const L=dlines(date,c.id),open=dOpen===c.id,nt=dnote(date,c.id);
- let h=`<div class="card item${L.length?' done':''}"><button class="dh" onclick="dOpen=dOpen==='${c.id}'?null:'${c.id}';render()" aria-expanded="${open}"><span style="min-width:0"><b>${esc(c.name)}</b>${c.addr?`<br><span class="hint">${esc(c.addr)}</span>`:''}</span><span class="tag">${open?'Band karein':L.length?'✓ Badlein':'Likhein ›'}</span></button>
+ let h=`<div class="card item${L.length?' done':''}"><button class="dh" onclick="dOpen=dOpen==='${c.id}'?null:'${c.id}';render()" aria-expanded="${open}"><span style="min-width:0"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<br><span class="hint">${esc(c.addr)}</span>`:''}</span><span class="tag">${open?'Band karein':L.length?'✓ Badlein':'Likhein ›'}</span></button>
  <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):'Aaj abhi kuch nahi likha'}${nt?`<br>Note: ${esc(nt)}`:''}</p>`;
  if(!open)return h+'</div>';
  h+=L.map(([i,e])=>{const qid=`q${c.id}_${i}`;
@@ -1522,7 +1529,7 @@ let dmode='line',fOpen=null;
 // Roz ki entry order (owner): new = roz wale first in groups; old = the plain register order, for registers printed before the change. Kept on this phone.
 let dOld=false;try{dOld=localStorage.getItem('gd_dold')==='1'}catch(e){}
 const setDOld=v=>{dOld=v;try{localStorage.setItem('gd_dold',v?'1':'0')}catch(e){}render()};
-const ecusts=()=>dOld?S.dl.cs.filter(c=>!c.off).sort(byOrd):custs();
+const ecusts=custs;
 const milkId=()=>(act().find(it=>isMilk(it.id))||{}).id;
 const milkOf=c=>favs(c).find(isMilk)||milkId();
 // Hint shown in the empty box: milk on the last day, or for old sheet days the amount turned into litres.
@@ -1537,7 +1544,7 @@ function ftotV(){const C=custs(),done=C.filter(c=>dlines(date,c.id).length).leng
  return `<span>${done} / ${C.length} customers · Doodh ${fq(milk)} litre</span><b>Kul Rs ${f(a)}</b>`}
 function ftotUp(){const e=$('#ftot');if(e)e.innerHTML=ftotV()}
 function frow(c){const mi=milkOf(c.id),e=((S.dl.d[date]||{})[c.id]||{})[mi],v=e&&!e.del?e.q:'',op=fOpen===c.id,done=dlines(date,c.id).length>0;
- return `<div class="frow${done?' done':''}" id="fr_${c.id}"><div class="fl"><span class="fn"><b>${esc(c.name)}</b>${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span>
+ return `<div class="frow${done?' done':''}" id="fr_${c.id}"><div class="fl"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span>
  <span class="fu" aria-label="Kitna doodh jata hai">${uqTxt(c)||'–'}</span>
  <input type="number" inputmode="decimal" enterkeyhint="next" class="fq" data-c="${c.id}" value="${v}" placeholder="${lastMilk(c.id,mi)}" onchange="fset('${c.id}','${mi}',this.value)" aria-label="${esc(c.name)}: doodh litre">
  <button class="fp" onclick="fplus('${c.id}')" aria-expanded="${op}" aria-label="${esc(c.name)}: aur item">${op?'−':'+'}</button></div>
@@ -1567,7 +1574,6 @@ function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()
  if(!custs().length)return top+`<div class="card"><h3>Abhi koi customer nahi</h3><p class="hint" style="margin-top:6px">${own()?'"Bill aur wasooli" mein neeche "Naya customer" se customer add karein.':'Owner customers add karega, phir yahan nazar aayenge.'}</p></div>`;
  const line=dmode==='line',L=line?flistV:dlistV;
  return top+(own()?dprofV():'')+`<div class="chips">${[['line','Line se entry'],['card','Card se entry']].map(([k,l])=>`<button class="chip" aria-pressed="${dmode===k}" onclick="dmode='${k}';render()">${l}</button>`).join('')}</div>
- <div class="chips" style="align-items:center"><span class="hint">Tarteeb:</span><button class="chip" aria-pressed="${!dOld}" onclick="setDOld(false)">Nayi</button><button class="chip" aria-pressed="${dOld}" onclick="setDOld(true)">Purani register</button></div>
  ${line?`<p class="hint" style="margin:-4px 4px 10px">Har line mein doodh <b>litre</b> mein likhein aur <b>Enter</b> dabayein, agla customer khud aa jayega. Bread, dahi ya koi aur cheez ho to <b>+</b> dabayein. Halki likhi ginti pichli dafa ki hai.</p>`:''}
  <input type="search" placeholder="Customer ka naam ya pata" value="${esc(dq)}" oninput="dq=this.value;$('#dl').innerHTML=${line?'flistV':'dlistV'}()" aria-label="Customer dhoondein">
  <div class="chips">${[['all','Sab'],['left','Baqi'],['done','Ho gaye']].map(([k,l])=>`<button class="chip" aria-pressed="${dflt===k}" onclick="dflt='${k}';render()">${l}</button>`).join('')}</div>
@@ -1580,21 +1586,19 @@ const rmap=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURICompon
 const rtel=p=>String(p||'').replace(/[^\d+]/g,'');
 const rgive=x=>x?x.P.map(([i,e])=>`${isMilk(i)?'Doodh':iname(i)} ${fq(n(e.q))}${isMilk(i)?' L':''}`).join(', '):'';
 function riderV(){const C=custs(),M=rlast();let no=0;
- return `<div class="card"><h3>Rider ki list</h3><p class="hint" style="margin:4px 0 8px">Har customer usi tarteeb mein jaise register mein: pehle roz wale, phir ek din chhor kar, phir do din chhor kar, phir kabhi kabhi. 📞 phone dabayein to call. "Doodh jata hai" = customer ka aam doodh, "Pichli dafa" = aakhri dafa jo diya.</p>
+ return `<div class="card"><h3>Rider ki list</h3><p class="hint" style="margin:4px 0 8px">Har customer route ki tarteeb mein, jaise register mein. Naam ke saath likha hai kab leta hai (Roz, 1 din chhor ...). 📞 phone dabayein to call. "Doodh jata hai" = customer ka aam doodh, "Pichli dafa" = aakhri dafa jo diya.</p>
  ${pdfBtn('rl','riderPdf()').replace('📄 PDF WhatsApp par bhejein','📄 Rider ki list PDF')}<button class="btn ghost full" style="margin-top:8px" onclick="printHTML(riderHTML())">🖨 Print</button></div>
  <div class="card" style="padding:4px 12px">${frGroup(C,c=>{no++;const x=M[c.id],t=rtel(c.phone);
-  return `<div class="rrow"><div><b>${no}. ${esc(c.name)}</b></div>${c.addr?`<div style="font-size:15px">📍 ${esc(c.addr)}</div>`:''}${t?`<a class="rl" href="tel:${esc(t)}">📞 ${esc(c.phone)}</a>`:''}
+  return `<div class="rrow"><div><b>${no}. ${esc(c.name)}</b> ${frTag(c)}</div>${c.addr?`<div style="font-size:15px">📍 ${esc(c.addr)}</div>`:''}${t?`<a class="rl" href="tel:${esc(t)}">📞 ${esc(c.phone)}</a>`:''}
   ${uqTxt(c)?`<div style="font-size:15px">Doodh jata hai: <b>${uqTxt(c)}</b></div>`:''}<div style="font-size:15px">${x?`Pichli dafa: <b>${esc(rgive(x))}</b> <span class="hint">(${pk(x.d)})</span>`:'<span class="hint">Abhi tak kuch nahi gaya</span>'}</div></div>`})}</div>`}
 // Paper copy (owner): roz wale on the first sheets, then a new sheet for ek din chhor kar, do din chhor kar and kabhi kabhi.
 // Group headings are rows; the ✓ box is ticked when the saman is given.
+// Paper copy: one table in route order (owner, 17/12), with a column for how often the customer takes. The ✓ box is ticked when given.
 function riderHTML(){const C=custs(),M=rlast();let no=0;
- const TH='<tr><th style="width:30px">#</th><th class="l" style="width:128px">Customer</th><th class="l">Pata</th><th class="l" style="width:112px">Phone</th><th style="width:58px">Doodh jata hai</th><th class="l" style="width:130px">Pichli dafa</th><th style="width:40px">✓</th></tr>';
- const tbl=L=>{let g=null;return `<table class="rdt" style="margin-top:8px">${TH}${L.map(c=>{no++;const x=M[c.id],k=frOf(c),h=k!==g?`<tr><td colspan="7" class="l" style="background:#e9eef8;font-weight:bold">${FR[k]} (${L.filter(y=>frOf(y)===k).length})</td></tr>`:'';g=k;
-  return h+`<tr><td>${no}</td><td class="l"><b>${esc(c.name)}</b></td><td class="l">${esc(c.addr||'')}</td><td class="l">${esc(c.phone||'')}</td><td><b>${esc(uqTxt(c))}</b></td><td class="l">${esc(rgive(x))}</td><td style="width:14mm"></td></tr>`}).join('')}</table>`};
- const A=C.filter(c=>frOf(c)==='d'),B=C.filter(c=>frOf(c)!=='d');
- return rgHead('Rider ki list',`${dayName(date)}, <b>${pk(date)}</b>`)+`<p class="m" style="margin-top:4px">✓ khaane mein saman de kar nishan lagayein. Doodh jata hai = customer ka aam doodh. Pichli dafa = aakhri dafa jo diya.</p>`+(A.length?tbl(A):'')
-  +(B.length?`<div class="pbk"><h2>Rider ki list — ek din chhor kar, do din chhor kar, kabhi kabhi · ${pk(date)}</h2>${tbl(B)}</div>`:'')
-  +`</div>`}
+ const TH='<tr><th style="width:30px">#</th><th class="l" style="width:120px">Customer</th><th style="width:62px">Kab</th><th class="l">Pata</th><th class="l" style="width:104px">Phone</th><th style="width:54px">Doodh jata hai</th><th class="l" style="width:120px">Pichli dafa</th><th style="width:40px">✓</th></tr>';
+ return rgHead('Rider ki list',`${dayName(date)}, <b>${pk(date)}</b>`)+`<p class="m" style="margin-top:4px">✓ khaane mein saman de kar nishan lagayein. Kab = customer kab leta hai. Doodh jata hai = customer ka aam doodh. Pichli dafa = aakhri dafa jo diya.</p>`
+  +`<table class="rdt" style="margin-top:8px">${TH}${C.map(c=>{no++;const x=M[c.id];
+  return `<tr><td>${no}</td><td class="l"><b>${esc(c.name)}</b></td><td>${FRS[frOf(c)]}</td><td class="l">${esc(c.addr||'')}</td><td class="l">${esc(c.phone||'')}</td><td><b>${esc(uqTxt(c))}</b></td><td class="l">${esc(rgive(x))}</td><td style="width:14mm"></td></tr>`}).join('')}</table></div>`}
 const riderPdf=()=>pdfMake('rl',riderHTML(),`Rider list ${pk(date).replace(/\//g,'-')}`,null,1);
 // Customer's baqaya before day d: old baqaya + everything delivered - everything received.
 function cbal(c,d){const cu=cst(c);let b=n(cu&&cu.op);
@@ -1745,16 +1749,16 @@ function addC(){const nm=$('#cn').value.trim();if(!nm){alert('Customer ka naam l
  const id='c'+Date.now().toString(36),ord=S.dl.cs.reduce((m,x)=>Math.max(m,x.ord??0),0)+1;
  const mr=$('#cmr').value.trim(),mi=milkId();S.dl.cs.push({id,name:nm,addr:$('#ca').value.trim(),phone:$('#cp').value.trim(),op:n($('#co').value),ord,off:false,fr,rates:mr&&mi?{[mi]:n(mr)}:{},u:now()});mark('dc:'+id);render()}
 function upC(id,k,v){const c=cst(id);v=k==='op'?n(v):k==='uq'?(v.trim()===''?'':n(v)):v.trim();if(k==='uq'&&n(v)<0){alert('Minus mat likhein.');render();return}if(k==='name'&&!v){render();return}c[k]=v;c.u=now();mark('dc:'+id);render()}
-// Route ki tarteeb (owner, 17/12): customers in the order the rider goes door to door, inside each group (roz, ek din chhor kar ...).
+// Route ki tarteeb (owner, 17/12): customers in the order the rider goes door to door, roz and ek din chhor kar mixed in one list.
 // ↑ ↓ move one place; the number box sends a customer straight to that place. It changes ord, so entry, register and rider list all follow.
 function routeV(){const C=custs();let no=0;
- return `<div class="card"><h3>Route ki tarteeb</h3><p class="hint" style="margin:4px 0 0">Customers ko usi tarteeb mein rakhein jis mein rider ghar ghar jata hai. ↑ ↓ se upar neeche karein, ya number badal kar seedha us jagah bhejein. Ye tarteeb Roz ki entry, Delivery ka register aur Rider ki list teeno mein lagti hai.</p></div>
- <div class="card" style="padding:4px 12px">${frGroup(C,c=>{no++;return `<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b>${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><span class="fu">${uqTxt(c)||'–'}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button></div>`})}</div>`}
+ return `<div class="card"><h3>Route ki tarteeb</h3><p class="hint" style="margin:4px 0 0">Customers ko usi tarteeb mein rakhein jis mein rider ghar ghar jata hai. Roz wale aur ek din chhor kar wale sab ek hi list mein hain. ↑ ↓ se upar neeche karein, ya number badal kar seedha us jagah bhejein. Ye tarteeb Roz ki entry, Delivery ka register aur Rider ki list teeno mein lagti hai.</p></div>
+ <div class="card" style="padding:4px 12px">${frGroup(C,c=>{no++;return `<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><span class="fu">${uqTxt(c)||'–'}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button></div>`})}</div>`}
 // Numbers the list 1..N (removed customers after them) and uploads only the customers whose place changed.
 function rtSave(L){const off=S.dl.cs.filter(c=>c.off).sort(byOrd);[...L,...off].forEach((c,i)=>{if(c.ord!==i+1){c.ord=i+1;c.u=now();mark('dc:'+c.id)}});render()}
-function rtMove(id,k){const L=custs(),i=L.findIndex(c=>c.id===id),j=i+k;if(i<0||j<0||j>=L.length||frOf(L[j])!==frOf(L[i]))return;[L[i],L[j]]=[L[j],L[i]];rtSave(L)}
-function rtTo(id,v){const L=custs(),i=L.findIndex(c=>c.id===id);if(i<0)return;const c=L[i],G=L.filter(x=>frOf(x)===frOf(c)),a=L.indexOf(G[0]),p=Math.round(n(v))-1;
- if(p<a||p>a+G.length-1){alert(`Ye customer "${FR[frOf(c)]}" mein hai. Number ${a+1} se ${a+G.length} tak likhein.`);render();return}
+function rtMove(id,k){const L=custs(),i=L.findIndex(c=>c.id===id),j=i+k;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];rtSave(L)}
+function rtTo(id,v){const L=custs(),i=L.findIndex(c=>c.id===id);if(i<0)return;const c=L[i],p=Math.round(n(v))-1;
+ if(p<0||p>L.length-1){alert(`Number 1 se ${L.length} tak likhein.`);render();return}
  L.splice(i,1);L.splice(p,0,c);rtSave(L)}
 // Customers are never deleted, only hidden, so their bills and baqaya stay.
 function offC(id,v){if(v&&!confirm('Ye customer list se hata dein? Us ka hisaab waisa hi rahega aur wapas laa sakte hain.'))return;const c=cst(id);c.off=v;c.u=now();mark('dc:'+id);bc=null;render()}
