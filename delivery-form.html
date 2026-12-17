@@ -37,6 +37,7 @@ td.co{text-align:center;font-size:8.5px;color:#777}
 .box .r span:last-child{width:32mm;height:8mm;border:1.5px solid #000}
 .ft{position:absolute;bottom:5mm;left:13mm;right:13mm;font-size:9px;color:#555;display:flex;justify-content:space-between}
 @media print{html,body{background:#fff;margin:0;padding:0}.bar{display:none}#out{margin:0}.page{margin:0;box-shadow:none;height:296mm;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}.page:last-child{page-break-after:auto;break-after:auto}@page{size:A4 portrait;margin:0}}
+td.uq{text-align:center;font-weight:700}
 </style>
 </head>
 <body>
@@ -53,12 +54,18 @@ const FR={d:'ROZ WALE',a:'EK DIN CHHOR KAR',t:'DO DIN CHHOR KAR',k:'KABHI KABHI'
 const FCNT={};if(DDL){const t=new Date(Date.now()-new Date().getTimezoneOffset()*6e4);for(let i=1;i<=14;i++){const x=new Date(t);x.setUTCDate(x.getUTCDate()-i);const C=DDL[x.toISOString().slice(0,10)]||{};
  for(const [c,L] of Object.entries(C))if(Object.entries(L).some(([k,e])=>k[0]!=='_'&&!e.del&&Number(e.q)>0))FCNT[c]=(FCNT[c]||0)+1}}
 const frOf=c=>FR[c.fr]?c.fr:'k';
+// Usual milk (owner, 17/12): the owner's figure on the customer, else the litres seen most often in the last 30 days (same as the app).
+const MILK=new Set((S&&S.items||[]).filter(i=>/\bMILK$/i.test(i.name||'')).map(i=>i.id)),UQ={};
+if(DDL){const o={},t=new Date(Date.now()-new Date().getTimezoneOffset()*6e4);for(let i=0;i<30;i++){const x=new Date(t);x.setUTCDate(x.getUTCDate()-i);const C=DDL[x.toISOString().slice(0,10)]||{};
+ for(const [c,L] of Object.entries(C)){let q=0;for(const [k,e] of Object.entries(L))if(MILK.has(k)&&!e.del)q+=Number(e.q)||0;if(q>0){const y=o[c]||(o[c]={}),k=String(Math.round(q*100)/100);(y[k]=y[k]||{n:0,i}).n++}}}
+ for(const [c,y] of Object.entries(o))UQ[c]=+Object.entries(y).sort((a,b)=>b[1].n-a[1].n||a[1].i-b[1].i)[0][0]}
+const uqOf=c=>c.uq!=null&&c.uq!==''?Number(c.uq)||0:UQ[c.id]||0;
 const custs=(FD?FD.cs:S&&S.dl&&S.dl.cs?S.dl.cs:[]).map((c,i)=>[c,i]).filter(x=>!x[0].off).sort((a,b)=>(FRK.indexOf(frOf(a[0]))-FRK.indexOf(frOf(b[0])))||((a[0].ord??1e6)-(b[0].ord??1e6))||a[1]-b[1]).map(x=>x[0]);
 const marks='<div class="mk tl"></div><div class="mk tr"></div><div class="mk bl"></div><div class="mk br"></div>';
 const dateBoxes='<div class="dt">TAREEKH: <i></i><i></i> / <i></i><i></i> / <i></i><i></i><i></i><i></i><b>DELIVERY WALA:</b><u></u></div>';
-const RULE='<div class="rule"><b>Qaide:</b> Doodh <b>litre</b> mein (1.5 = dairh litre). Aur saman: naam aur ginti, jaise <b>Bread 1, Dahi 1 kg</b>. Customer ne paise diye to <b>Wasooli</b> mein raqam aur <b>C</b> (cash) ya <b>O</b> (online) par gol daira. Delivery nahi hui to line khaali chhor dein. Naya customer neeche khaali line mein.</div>';
-const HEAD='<tr><th style="width:9mm">#</th><th style="width:52mm">CUSTOMER</th><th style="width:20mm">DOODH<br>(litre)</th><th>AUR SAMAN<br>(kya + kitna)</th><th style="width:22mm">WASOOLI<br>(Rs)</th><th style="width:11mm">C / O</th><th style="width:30mm">REMARKS</th></tr>';
-const row=(no,c)=>`<tr><td class="no">${no}</td><td class="nm">${c?`<b>${esc(c.name)}</b><small>${esc(c.addr||'')}</small>`:''}</td><td></td><td></td><td></td><td class="co">C &nbsp; O</td><td></td></tr>`;
+const RULE='<div class="rule"><b>Qaide:</b> Doodh <b>litre</b> mein (1.5 = dairh litre). Aur saman: naam aur ginti, jaise <b>Bread 1, Dahi 1 kg</b>. <b>Doodh jata hai</b> = customer ka aam doodh (app se). Customer ne paise diye to <b>Wasooli</b> mein raqam aur <b>C</b> (cash) ya <b>O</b> (online) par gol daira. Delivery nahi hui to line khaali chhor dein. Naya customer neeche khaali line mein.</div>';
+const HEAD='<tr><th style="width:9mm">#</th><th style="width:46mm">CUSTOMER</th><th style="width:15mm">DOODH JATA HAI</th><th style="width:18mm">AAJ DOODH<br>(litre)</th><th>AUR SAMAN<br>(kya + kitna)</th><th style="width:22mm">WASOOLI<br>(Rs)</th><th style="width:11mm">C / O</th><th style="width:26mm">REMARKS</th></tr>';
+const row=(no,c)=>`<tr><td class="no">${no}</td><td class="nm">${c?`<b>${esc(c.name)}</b><small>${esc(c.addr||'')}</small>`:''}</td><td class="uq">${c&&uqOf(c)?uqOf(c)+' L':''}</td><td></td><td></td><td></td><td class="co">C &nbsp; O</td><td></td></tr>`;
 function build(){
  if(!custs.length){document.getElementById('out').innerHTML='<div class="page"><h2>Pehle app mein login karein</h2><p>Form aap ki customers list se banta hai. Isi phone par app khol kar login karein, phir ye page dobara kholein.</p></div>';return}
  // 31 lines a page; the last page also gets blank lines for new customers and the day's totals.
@@ -71,7 +78,7 @@ function build(){
  document.getElementById('out').innerHTML=pages.map((P,pi)=>{const start=pi*per;
   const tots=pi===N-1?`<div class="box"><div class="r"><span>KUL DOODH (litre)</span><span></span></div><div class="r"><span>KUL WASOOLI CASH (Rs)</span><span></span></div><div class="r"><span>DUKAAN SE LIYA DOODH (litre)</span><span></span></div><div class="r"><span>KUL WASOOLI ONLINE (Rs)</span><span></span></div><div class="r"><span>WAPAS AAYA DOODH (litre)</span><span></span></div><div class="r"><span>CASH DUKAAN PAR DIYA (Rs)</span><span></span></div></div>`:'';
   return `<div class="page">${marks}<div class="hd"><div><h1>GUJJAR DAIRIES — DELIVERY KA REGISTER</h1><div style="font-size:11px;font-weight:700">PAGE ${pi+1} / ${N}</div>${dateBoxes}</div><div class="code">D${pi+1}</div></div>
-   ${pi===0?RULE:''}${P.length?`<table>${HEAD}${P.map(x=>x.h?`<tr><td colspan="7" class="gh">${x.h}</td></tr>`:row(x.no,x.c)).join('')}</table>`:''}${tots}
+   ${pi===0?RULE:''}${P.length?`<table>${HEAD}${P.map(x=>x.h?`<tr><td colspan="8" class="gh">${x.h}</td></tr>`:row(x.no,x.c)).join('')}</table>`:''}${tots}
    <div class="ft"><span>D${pi+1} · Gujjar Dairies</span><span>Tarteeb: roz wale, ek din chhor kar, do din chhor kar, kabhi kabhi (app jaisi)</span></div></div>`}).join('')}
 build();
 </script>

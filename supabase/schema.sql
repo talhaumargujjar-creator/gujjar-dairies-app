@@ -711,3 +711,6 @@ create policy loc_stock_member_select on public.loc_stock for select to authenti
 create policy loc_stock_member_insert on public.loc_stock for insert to authenticated with check (public.is_member());
 create policy loc_stock_member_update on public.loc_stock for update to authenticated using (public.is_member()) with check (public.is_member());
 revoke all on public.loc_stock from anon;
+
+-- Usual milk (litre) a delivery customer takes (owner, 17/12). Empty = the app works it out from the last 30 days.
+alter table public.customers add column if not exists uq numeric;
