@@ -714,3 +714,14 @@ revoke all on public.loc_stock from anon;
 
 -- Usual milk (litre) a delivery customer takes (owner, 17/12). Empty = the app works it out from the last 30 days.
 alter table public.customers add column if not exists uq numeric;
+
+-- Old printed register order (owner, 17/12): copy of ord before the route was rearranged. A write without ro keeps the old one.
+alter table public.customers add column if not exists ro numeric;
+create or replace function public.customers_keep_ro() returns trigger language plpgsql set search_path to '' as $$
+begin
+  if new.ro is null then new.ro := old.ro; end if;
+  return new;
+end $$;
+drop trigger if exists customers_keep_ro on public.customers;
+create trigger customers_keep_ro before update on public.customers for each row execute function public.customers_keep_ro();
+update public.customers set ro = ord where ro is null and ord is not null;
