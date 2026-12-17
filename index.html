@@ -1751,9 +1751,15 @@ function addC(){const nm=$('#cn').value.trim();if(!nm){alert('Customer ka naam l
 function upC(id,k,v){const c=cst(id);v=k==='op'?n(v):k==='uq'?(v.trim()===''?'':n(v)):v.trim();if(k==='uq'&&n(v)<0){alert('Minus mat likhein.');render();return}if(k==='name'&&!v){render();return}c[k]=v;c.u=now();mark('dc:'+id);render()}
 // Route ki tarteeb (owner, 17/12): customers in the order the rider goes door to door, roz and ek din chhor kar mixed in one list.
 // ↑ ↓ move one place; the number box sends a customer straight to that place. It changes ord, so entry, register and rider list all follow.
-function routeV(){const C=custs();let no=0;
+// Search (owner, 17/12): name, address or the route number; numbers stay the customer's real place in the whole list.
+let rq='';
+function rtListV(){const q=rq.trim().toLowerCase(),R=custs().map((c,i)=>[c,i+1]).filter(([c,no])=>!q||(c.name+' '+(c.addr||'')).toLowerCase().includes(q)||String(no)===q);
+ return R.map(([c,no])=>`<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><span class="fu">${uqTxt(c)||'–'}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button></div>`).join('')
+  ||'<p class="hint" style="text-align:center;padding:20px">Koi customer nahi mila.</p>'}
+function routeV(){
  return `<div class="card"><h3>Route ki tarteeb</h3><p class="hint" style="margin:4px 0 0">Customers ko usi tarteeb mein rakhein jis mein rider ghar ghar jata hai. Roz wale aur ek din chhor kar wale sab ek hi list mein hain. ↑ ↓ se upar neeche karein, ya number badal kar seedha us jagah bhejein. Ye tarteeb Roz ki entry, Delivery ka register aur Rider ki list teeno mein lagti hai.</p></div>
- <div class="card" style="padding:4px 12px">${frGroup(C,c=>{no++;return `<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><span class="fu">${uqTxt(c)||'–'}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button></div>`})}</div>`}
+ <input type="search" placeholder="Customer ka naam, pata ya number" value="${esc(rq)}" oninput="rq=this.value;$('#rtl').innerHTML=rtListV()" aria-label="Customer dhoondein">
+ <div class="card" style="padding:4px 12px" id="rtl">${rtListV()}</div>`}
 // Numbers the list 1..N (removed customers after them) and uploads only the customers whose place changed.
 function rtSave(L){const off=S.dl.cs.filter(c=>c.off).sort(byOrd);[...L,...off].forEach((c,i)=>{if(c.ord!==i+1){c.ord=i+1;c.u=now();mark('dc:'+c.id)}});render()}
 function rtMove(id,k){const L=custs(),i=L.findIndex(c=>c.id===id),j=i+k;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];rtSave(L)}
