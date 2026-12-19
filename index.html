@@ -1470,7 +1470,7 @@ const frOf=c=>FR[c.fr]?c.fr:'k';
 // how often they take is shown next to the name (frTag) and as a column on paper.
 const byDl=byOrd;
 const FRS={d:'Roz',a:'1 din chhor',t:'2 din chhor',k:'Kabhi kabhi'};
-const frTag=c=>`<span class="frt frt-${frOf(c)}">${FRS[frOf(c)]}</span>`;
+const frTag=c=>`<span class="frt frt-${frOf(c)}">${FRS[frOf(c)]}</span>`+(c.off?' <span class="frt frt-k">Hata diya</span>':'');
 const custs=()=>S.dl.cs.filter(c=>!c.off).sort(byDl);
 // Usual milk a customer takes (owner, 17/12): the owner's own figure (cs.uq) or, when empty, the litres seen most often
 // on the days milk went in the last 30 days (a tie goes to the latest). Shown in entry, register and rider list.
@@ -1533,7 +1533,10 @@ let dOld=false;try{dOld=localStorage.getItem('gd_dreg')==='1'}catch(e){}
 const setDOld=v=>{dOld=v;try{localStorage.setItem('gd_dreg',v?'1':'0')}catch(e){}render()};
 const roOf=c=>has(c.ro)?n(c.ro):1e6+(c.ord??0);
 const byReg=(a,b)=>(FRK.indexOf(frOf(a))-FRK.indexOf(frOf(b)))||(roOf(a)-roOf(b))||a.name.localeCompare(b.name);
-const ecusts=()=>dOld?S.dl.cs.filter(c=>!c.off).sort(byReg):custs();
+// A customer removed after the old registers were printed is still a line on that paper (owner, 20/12): keep it in
+// Purana register while it had a delivery in the last 30 days, marked "Hata diya", so the lines match the paper.
+const dRecent=id=>{const t=tz();for(let i=0;i<=30;i++){const L=(S.dl.d[addDay(t,-i)]||{})[id];if(L&&Object.entries(L).some(([k,e])=>k[0]!=='_'&&!e.del&&n(e.q)>0))return true}return false};
+const ecusts=()=>dOld?S.dl.cs.filter(c=>!c.off||(has(c.ro)&&dRecent(c.id))).sort(byReg):custs();
 // Headings like the old printed register (only for Purana register).
 const regGroup=(C,fn)=>{let g=null;return C.map(c=>{const x=frOf(c),h=x!==g?`<div class="frh">${FR[x]} <span class="muted">(${C.filter(y=>frOf(y)===x).length})</span></div>`:'';g=x;return h+fn(c)}).join('')};
 const milkId=()=>(act().find(it=>isMilk(it.id))||{}).id;
