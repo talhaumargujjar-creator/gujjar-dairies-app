@@ -121,6 +121,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .nm{font-weight:700;border-color:transparent!important;background:transparent!important;padding-left:4px!important}
 .nm:focus{border-color:var(--bink)!important;background:var(--field)!important}
 .stat b.sm{font-size:15px;white-space:normal;line-height:1.2}
+.stat.stw{grid-column:1/-1}.stat.stw small{display:block}
 .mg{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px 8px;align-items:center;margin-top:4px}
 .mg .h{font-size:14px;font-weight:700;text-align:center}
 .mg .rl{font-size:14px;font-weight:600;line-height:1.15}
@@ -881,7 +882,12 @@ function mbal(id,d){const O=S.mk.ob[id]||{},from=O.d||'';let v=n(O.v);
 const mdays=id=>{const p=S.mk.ps.find(x=>x.id===id);return [...new Set([...Object.keys(S.mk.d),...Object.keys(S.mk.pay),...(p&&p.hk&&p.hk.length?Object.keys(S.days):[])])].sort()}
 const balTxt=(p,v)=>Math.round(v)===0?'Hisaab barabar':p.kind==='sup'?(v>0?'Inhein dene hain':'Inhein zyada de diye (advance)'):(v>0?'In se lene hain':'In se zyada aa gaye (advance)');
 function mstatsV(){const a=mside(date,'sup'),g=mside(date,'buy'),df=r2(a-g);
- return `<div class="stat"><span>Aaya</span><b class="sm">${fmk(a)}</b></div><div class="stat"><span>Gaya</span><b class="sm">${fmk(g)}</b></div><div class="stat"><span>Farq</span><b class="sm${df?' y':''}">${fmk(df)}</b></div>`}
+ return `<div class="stat"><span>Aaya</span><b class="sm">${fmk(a)}</b></div><div class="stat"><span>Gaya</span><b class="sm">${fmk(g)}</b></div><div class="stat"><span>Farq</span><b class="sm${df?' y':''}">${fmk(df)}</b></div>${mavgV(date)}`}
+// The day's average purchase rate (owner, 20/12): all supplier parties' amount ÷ their milk, per mun and per kg.
+function mavg(d){let t=0,kg=0,miss=false;S.mk.ps.filter(p=>p.kind==='sup').forEach(p=>{const k=mtot(d,p.id);if(!k)return;const a=mamt(d,p.id);t+=a.t;kg+=k;if(a.noRate||a.noMandi)miss=true});
+ return {t,kg,mun:kg>0?t/(kg/40):0,miss}}
+function mavgV(d){const x=mavg(d);
+ return `<div class="stat stw" style="--sc:var(--c3)"><span>Aaj ka ausat khareed rate</span><b class="sm">${x.kg>0?`Rs ${f(r2(x.mun))} fi mun <small class="muted">(Rs ${r2(x.mun/40).toLocaleString('en-PK')} fi kg)</small>`:'—'}</b>${x.miss?'<small class="neg">Kisi party ka rate ya mandi rate nahi likha</small>':''}${x.kg>0?`<small class="muted">Rs ${f(r2(x.t))} ÷ ${fmk(x.kg)}</small>`:''}</div>`}
 const MROWS=[['b','Bandhi'],['c','Cow'],['l','Mandi se liya'],['s','Mandi ko becha (bhains)'],['g','Mandi ko becha (gaye)']];
 let mp=null,pOpen=false;
 const mps=()=>S.mk.ps.filter(p=>!p.off);
