@@ -2156,7 +2156,7 @@ function status(){const e=$('#sy');if(!e)return;const c=Object.keys(S.q).length,
 function toRow(t,r){
  if(t==='it'||t==='pr'){const it=itm(r);if(!it)return null;
   return t==='it'?['items',{id:it.id,name:it.name,op:n(it.op),off:!!it.off,ord:it.ord??null,ai:!!it.ai,cn:!!it.cn,lo:num(it.lo),kg:it.kg||null,ors:!!it.ors,lop:it.lop||null,lsd:it.lsd||null,u:it.u}]:['prices',{item_id:it.id,rate:n(it.rate),cost:n(it.cost),drate:num(it.drate),u:it.pru}]}
- if(t==='dc'){const c=S.dl.cs.find(x=>x.id===r);return c?['customers',{id:c.id,name:c.name,addr:c.addr||null,phone:c.phone||null,op:n(c.op),ord:c.ord??null,off:!!c.off,rates:c.rates||{},fr:c.fr||null,uq:num(c.uq),ro:num(c.ro),u:c.u}]:null}
+ if(t==='dc'){const c=S.dl.cs.find(x=>x.id===r);return c?['customers',{id:c.id,name:c.name,addr:c.addr||null,phone:c.phone||null,op:n(c.op),ord:c.ord??null,off:!!c.off,rates:c.rates||{},fr:c.fr||null,uq:num(c.uq),ro:null,u:c.u}]:null}
  if(t==='dp'){const p=S.dl.py.find(x=>x.id===r);return p?['dpay',{id:p.id,day:p.day,cust_id:p.c,amount:n(p.a),mode:p.m,note:p.note||null,deleted:!!p.del,u:p.u}]:null}
  if(t==='dv'){const [d,c,i]=r.split('|'),e=((S.dl.d[d]||{})[c]||{})[i];if(!e)return null;
   return['deliveries',{day:d,cust_id:c,item_id:i,qty:num(e.q),rate:num(e.r),amount:num(e.a),note:e.n||null,deleted:!!e.del,u:e.u}]}
@@ -2212,7 +2212,9 @@ function merge(tb,r){
   if(i<0){S.bk.tx.push(o);return true}if(r.u>S.bk.tx[i].u){S.bk.tx[i]=o;return true}return false}
  if(tb==='prices'){const it=itm(r.item_id);if(it&&r.u>it.pru){Object.assign(it,{rate:n(r.rate),cost:n(r.cost),drate:r.drate??null,pru:r.u});return true}return false}
  if(tb==='customers'){const c=S.dl.cs.find(x=>x.id===r.id),o={name:r.name,addr:r.addr||'',phone:r.phone||'',op:n(r.op),ord:r.ord??undefined,off:r.off,rates:r.rates||{},fr:r.fr||'',uq:r.uq??'',ro:r.ro??'',u:r.u};
-  if(!c){S.dl.cs.push(Object.assign({id:r.id},o));return true}if(r.u>c.u){Object.assign(c,o);return true}return false}
+  if(!c){S.dl.cs.push(Object.assign({id:r.id},o));return true}if(r.u>c.u){Object.assign(c,o);return true}
+  // ro (old register place) is set only on the server, without a newer u (owner 20/12: phones kept the route order), so take it whenever it differs.
+  if(has(r.ro)&&String(c.ro??'')!==String(r.ro)){c.ro=r.ro;return true}return false}
  if(tb==='dpay'){const i=S.dl.py.findIndex(x=>x.id===r.id),o={id:r.id,day:r.day,c:r.cust_id,a:n(r.amount),m:r.mode,note:r.note||'',del:r.deleted,u:r.u};
   if(i<0){S.dl.py.push(o);return true}if(r.u>S.dl.py[i].u){S.dl.py[i]=o;return true}return false}
  if(tb==='deliveries'){const C=(S.dl.d[r.day]=S.dl.d[r.day]||{}),L=(C[r.cust_id]=C[r.cust_id]||{}),x=L[r.item_id];
@@ -2242,7 +2244,7 @@ function merge(tb,r){
 // Bump DATA_VER whenever a synced column is added. A phone or browser that read a row with an older app version
 // kept that row without the new field, and the row's edit time did not change, so it would never be read again.
 // On a new DATA_VER every row is read once more and the server copy wins even at the same edit time.
-const DATA_VER=13;
+const DATA_VER=14;
 async function pull(){let ch=false;const full=S.dv!==DATA_VER;if(full)S.cur={};
  for(const tb of Object.keys(PK)){if(!canPull(tb))continue;
   // Re-read the last minute too, so rows committed slightly out of order are not missed. Merging is idempotent.
