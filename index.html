@@ -121,6 +121,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .nm{font-weight:700;border-color:transparent!important;background:transparent!important;padding-left:4px!important}
 .nm:focus{border-color:var(--bink)!important;background:var(--field)!important}
 .stat b.sm{font-size:15px;white-space:normal;line-height:1.2}
+.fwhy{width:100%;margin:4px 0 2px}.fwhy input{width:100%}.fwhy .qc{margin-top:6px}.fwhy .qc button[aria-pressed=true]{background:var(--c1);color:#fff}
 .fwarn{display:block;width:100%;color:#c62828;font-weight:700;font-size:13px;margin:2px 0}
 .stat.stw{grid-column:1/-1}.stat.stw small{display:block}
 .mg{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px 8px;align-items:center;margin-top:4px}
@@ -1559,9 +1560,14 @@ const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMil
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
 function altW(c){const g={a:1,t:2}[frOf(c)];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
  if(t&&hit)return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>`;
- if(!t&&!hit&&dRecent(c.id))return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>`;return ''}
-function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),nt=dnote(date,c.id),a=lamt(c.id);
- return altW(c)+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
+ if(!t&&!hit&&dRecent(c.id))return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c)}`;return ''}
+// Why the milk did not go (owner, 25/12): saved as the day's note, with quick reasons to tap.
+const NGW=['Ghar band tha','Customer ne mana kiya','Bahar gaye hue hain','Rider nahi gaya','Doodh kam tha'];
+const ngwV=c=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" value="${esc(nt)}" placeholder="Kyun nahi gaya? Wajah likhein" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: doodh kyun nahi gaya">
+ <div class="qc">${NGW.map(w=>`<button${nt===w?' aria-pressed="true"':''} onclick="ngwSet('${c.id}','${w}')">${w}</button>`).join('')}</div></div>`};
+const ngwSet=(c,v)=>$('#fr_'+c)?fnote(c,v):setNote(c,v);
+function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),w=altW(c),nt=w.includes('fwhy')?'':dnote(date,c.id),a=lamt(c.id);
+ return w+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
 function ftotV(){const C=custs(),done=C.filter(c=>dlines(date,c.id).length).length,V=dday(date),milk=Object.entries(V.q).filter(([i])=>isMilk(i)).reduce((s,[,v])=>s+v,0),a=C.reduce((s,c)=>s+lamt(c.id),0);
  return `<span>${done} / ${C.length} customers · Doodh ${fq(milk)} litre</span><b>Kul Rs ${f(a)}</b>`}
