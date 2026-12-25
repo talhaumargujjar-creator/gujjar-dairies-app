@@ -122,6 +122,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .nm:focus{border-color:var(--bink)!important;background:var(--field)!important}
 .stat b.sm{font-size:15px;white-space:normal;line-height:1.2}
 .fwhy{width:100%;margin:4px 0 2px}.fwhy input{width:100%}.fwhy .qc{margin-top:6px}.fwhy .qc button[aria-pressed=true]{background:var(--c1);color:#fff}
+.fwe{border:1px solid var(--line);background:var(--field);border-radius:99px;padding:3px 10px;font-size:13px;margin-left:6px}
 .fwnote{display:block;width:100%;color:var(--c1);font-size:13px;margin:2px 0}
 .fwarn{display:block;width:100%;color:#c62828;font-weight:700;font-size:13px;margin:2px 0}
 .stat.stw{grid-column:1/-1}.stat.stw small{display:block}
@@ -1560,15 +1561,22 @@ const lamt=c=>dlines(date,c).reduce((s,[i,e])=>s+damt(i,e,c),0);
 const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&!e.del&&n(e.q)>0);
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
 function altW(c){const g={a:1,t:2}[frOf(c)];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
- if(t&&hit)return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>`;
- // Once the reason is written the red line goes and the note shows in its place (owner, 25/12); the next day is a new day, so it comes back if still not given.
- if(!t&&!hit&&dRecent(c.id)&&dnote(date,c.id))return `<span class="fwnote">📝 Doodh nahi gaya: <b>${esc(dnote(date,c.id))}</b></span>`;
- if(!t&&!hit&&dRecent(c.id))return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c)}`;return ''}
-// Why the milk did not go (owner, 25/12): saved as the day's note, with quick reasons to tap.
+ // Once the reason is written the red line goes and the note shows in its place, with ✎ to change it (owner, 25/12);
+ // the next day is a new day, so the red line comes back if the pattern is broken again.
+ const nt=dnote(date,c.id),ed=NGE.has(c.id),noteV=l=>`<span class="fwnote">📝 ${l}: <b>${esc(nt)}</b> <button class="fwe" onclick="ngwEdit('${c.id}')" aria-label="Note badlein">✎ Badlein</button></span>`;
+ if(t&&hit){if(nt&&!ed)return noteV('Lagataar diya');
+  return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>${ngwV(c,NGY,'Kyun diya? Wajah likhein')}`}
+ if(!t&&!hit&&dRecent(c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
+  return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c,NGW,'Kyun nahi gaya? Wajah likhein')}`}
+ return ''}
+// Quick reasons for the day's note: why the milk did not go, or why it went on a day it should not have.
 const NGW=['Ghar band tha','Customer ne mana kiya','Bahar gaye hue hain','Rider nahi gaya','Doodh kam tha'];
-const ngwV=c=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" value="${esc(nt)}" placeholder="Kyun nahi gaya? Wajah likhein" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: doodh kyun nahi gaya">
- <div class="qc">${NGW.map(w=>`<button${nt===w?' aria-pressed="true"':''} onclick="ngwSet('${c.id}','${w}')">${w}</button>`).join('')}</div></div>`};
-const ngwSet=(c,v)=>$('#fr_'+c)?fnote(c,v):setNote(c,v);
+const NGY=['Customer ne khud manga','Mehmaan aaye hue hain','Ab roz lete hain','Ghalti se likha'];
+const NGE=new Set();
+const ngwV=(c,L,ph)=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" value="${esc(nt)}" placeholder="${ph}" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: ${ph}">
+ <div class="qc">${L.map(w=>`<button${nt===w?' aria-pressed="true"':''} onclick="ngwSet('${c.id}','${w}')">${w}</button>`).join('')}</div></div>`};
+const ngwSet=(c,v)=>{NGE.delete(c);$('#fr_'+c)?fnote(c,v):setNote(c,v)};
+const ngwEdit=c=>{NGE.add(c);if($('#fr_'+c))fredraw(c);else render();const x=document.querySelector(`#fr_${c} .fwhy input`)||document.querySelector('.fwhy input');if(x)x.focus()};
 function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),w=altW(c),nt=w.includes('fwhy')||w.includes('fwnote')?'':dnote(date,c.id),a=lamt(c.id);
  return w+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
