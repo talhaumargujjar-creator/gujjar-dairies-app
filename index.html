@@ -121,6 +121,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .nm{font-weight:700;border-color:transparent!important;background:transparent!important;padding-left:4px!important}
 .nm:focus{border-color:var(--bink)!important;background:var(--field)!important}
 .stat b.sm{font-size:15px;white-space:normal;line-height:1.2}
+.fwarn{display:block;width:100%;color:#c62828;font-weight:700;font-size:13px;margin:2px 0}
 .stat.stw{grid-column:1/-1}.stat.stw small{display:block}
 .mg{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px 8px;align-items:center;margin-top:4px}
 .mg .h{font-size:14px;font-weight:700;text-align:center}
@@ -1506,7 +1507,7 @@ function favs(c){const N={},G=MEMO.fav||(MEMO.fav={});
 function lastDay(c,d){for(const x of Object.keys(S.dl.d).filter(x=>x<d).sort().reverse())if(dlines(x,c).some(([i])=>i!=='_amt'))return x;return null}
 function dcard(c){const L=dlines(date,c.id),open=dOpen===c.id,nt=dnote(date,c.id);
  let h=`<div class="card item${L.length?' done':''}"><button class="dh" onclick="dOpen=dOpen==='${c.id}'?null:'${c.id}';render()" aria-expanded="${open}"><span style="min-width:0"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<br><span class="hint">${esc(c.addr)}</span>`:''}</span><span class="tag">${open?'Band karein':L.length?'✓ Badlein':'Likhein ›'}</span></button>
- <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):'Aaj abhi kuch nahi likha'}${nt?`<br>Note: ${esc(nt)}`:''}</p>`;
+ <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):'Aaj abhi kuch nahi likha'}${nt?`<br>Note: ${esc(nt)}`:''}</p>${altW(c)}`;
  if(!open)return h+'</div>';
  h+=L.map(([i,e])=>{const qid=`q${c.id}_${i}`;
   if(i==='_amt')return `<div class="row"><span>Sheet wali raqam</span><span>${own()?`<input type="number" inputmode="decimal" class="qi" id="${qid}" value="${e.a}" onchange="setD('${c.id}','_amt',this.value)" aria-label="Raqam">`:f(n(e.a))}</span></div>`;
@@ -1552,8 +1553,14 @@ function lastMilk(c,mi){for(const x of Object.keys(S.dl.d).filter(x=>x<date).sor
   const e=L[mi];if(e&&!e.del&&n(e.q))return fq(n(e.q));const a=L._amt;if(a&&!a.del&&n(a.a)){const r=rateFor(c,mi);return r?fq(Math.round(n(a.a)/r*4)/4):''}}return ''}
 // Money for one customer's line today (everyone entering sees it, so mistakes show up at once).
 const lamt=c=>dlines(date,c).reduce((s,[i,e])=>s+damt(i,e,c),0);
+// Ek din chhor kar customers (owner, 25/12): a red line when milk is written today and was also given yesterday,
+// or when neither yesterday nor today has milk (two days without), so the rider's mistake shows at once.
+const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&!e.del&&n(e.q)>0);
+function altW(c){if(frOf(c)!=='a')return '';const y=addDay(date,-1),t=gaveMilk(date,c.id),k=gaveMilk(y,c.id);
+ if(t&&k)return `<span class="fwarn">⚠ Kal (${pk(y)}) bhi diya tha, ye ek din chhor kar wala customer hai</span>`;
+ if(!t&&!k&&dRecent(c.id))return `<span class="fwarn">⚠ Kal (${pk(y)}) bhi nahi diya tha, 2 din se doodh nahi gaya</span>`;return ''}
 function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),nt=dnote(date,c.id),a=lamt(c.id);
- return L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
+ return altW(c)+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
 function ftotV(){const C=custs(),done=C.filter(c=>dlines(date,c.id).length).length,V=dday(date),milk=Object.entries(V.q).filter(([i])=>isMilk(i)).reduce((s,[,v])=>s+v,0),a=C.reduce((s,c)=>s+lamt(c.id),0);
  return `<span>${done} / ${C.length} customers · Doodh ${fq(milk)} litre</span><b>Kul Rs ${f(a)}</b>`}
