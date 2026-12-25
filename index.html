@@ -1510,17 +1510,17 @@ function favs(c){const N={},G=MEMO.fav||(MEMO.fav={});
 function lastDay(c,d){for(const x of Object.keys(S.dl.d).filter(x=>x<d).sort().reverse())if(dlines(x,c).some(([i])=>i!=='_amt'))return x;return null}
 function dcard(c){const L=dlines(date,c.id),open=dOpen===c.id,nt=dnote(date,c.id),aw=altW(c);
  let h=`<div class="card item${L.length?' done':''}"><button class="dh" onclick="dOpen=dOpen==='${c.id}'?null:'${c.id}';render()" aria-expanded="${open}"><span style="min-width:0"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<br><span class="hint">${esc(c.addr)}</span>`:''}</span><span class="tag">${open?'Band karein':L.length?'✓ Badlein':'Likhein ›'}</span></button>
- <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):'Aaj abhi kuch nahi likha'}${nt&&!aw.includes('fwnote')?`<br>Note: ${esc(nt)}`:''}</p>${aw}`;
+ <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):zeroMilk(date,c.id)?'Doodh: 0 (aaj nahi gaya)':'Aaj abhi kuch nahi likha'}${nt&&!aw.includes('fwnote')?`<br>Note: ${esc(nt)}`:''}</p>${aw}`;
  if(!open)return h+'</div>';
  h+=L.map(([i,e])=>{const qid=`q${c.id}_${i}`;
   if(i==='_amt')return `<div class="row"><span>Sheet wali raqam</span><span>${own()?`<input type="number" inputmode="decimal" class="qi" id="${qid}" value="${e.a}" onchange="setD('${c.id}','_amt',this.value)" aria-label="Raqam">`:f(n(e.a))}</span></div>`;
   return `<div class="row"><label for="${qid}" style="min-width:0">${esc(iname(i))}</label><span><input type="number" inputmode="decimal" class="qi" id="${qid}" value="${e.q}" onchange="setD('${c.id}','${i}',this.value)"><span class="hint" style="min-width:62px;text-align:right">Rs ${f(damt(i,e,c.id))}</span><button class="x" onclick="setD('${c.id}','${i}','')" aria-label="${esc(iname(i))} hatayen">✕</button></span></div>`}).join('');
  const F=favs(c.id).filter(i=>!L.some(([j])=>j===i)),lp=!L.length&&lastDay(c.id,date);
  if(lp)h+=`<button class="btn full" style="margin-top:10px" onclick="copyD('${c.id}','${lp}')">Pichli dafa jaisa (${pk(lp)}): ${esc(dsumTxt(dlines(lp,c.id).filter(([i])=>i!=='_amt')))}</button>`;
- return h+`<div class="qc">${F.map(i=>`<button onclick="addD('${c.id}','${i}')">+ ${esc(iname(i))}</button>`).join('')}</div>
+ return h+`<div class="qc">${F.map(i=>`<button onclick="addD('${c.id}','${i}')">+ ${esc(iname(i))}</button>`).join('')}${gaveMilk(date,c.id)||zeroMilk(date,c.id)?'':`<button onclick="putD('${c.id}','${milkOf(c.id)}','0');render()">Doodh 0 (nahi gaya)</button>`}</div>
  <select style="margin-top:8px" onchange="if(this.value)addD('${c.id}',this.value)" aria-label="Aur item"><option value="">+ Aur item chunein</option>${act().map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select>
  <input type="text" style="margin-top:8px" value="${esc(nt)}" placeholder="Note (agar ho), jaise: ghar band tha" onchange="setNote('${c.id}',this.value)" aria-label="${esc(c.name)}: note">
- <p class="hint" style="margin-top:8px">Doodh litre mein likhein (jaise 1.5). Bread, anday wagaira ginti mein. Naagha ho to kuch na likhein.</p></div>`}
+ <p class="hint" style="margin-top:8px">Doodh litre mein likhein (jaise 1.5). Bread, anday wagaira ginti mein. Doodh nahi gaya to 0 likhein (laal line aur wajah ke liye).</p></div>`}
 function dlistV(){const s=dq.toLowerCase(),C=ecusts().filter(c=>(c.name+' '+(c.addr||'')).toLowerCase().includes(s)&&(dflt==='all'||(dflt==='done')===(dlines(date,c.id).length>0)));
  return (dOld?regGroup(C,dcard):C.map(dcard).join(''))||`<p class="hint" style="text-align:center;padding:20px">${dflt==='left'?'Sab customers ho gaye ✓':'Koi customer nahi mila.'}</p>`}
 // Rate is fixed on the owner's phone when first written; on other phones the server fills it in.
@@ -1559,6 +1559,9 @@ const lamt=c=>dlines(date,c).reduce((s,[i,e])=>s+damt(i,e,c),0);
 // Ek din chhor kar customers (owner, 25/12): a red line when milk is written today and was also given yesterday,
 // or when neither yesterday nor today has milk (two days without), so the rider's mistake shows at once.
 const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&!e.del&&n(e.q)>0);
+// A milk line written as 0 (owner, 25/12) is kept as a removed line with q 0, so bills and totals skip it, but the
+// "nahi gaya" red line shows only for it, not for a line that is just not filled in yet.
+const zeroMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&e.del&&e.q!==''&&e.q!=null&&n(e.q)===0);
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
 // Roz wale (owner, 25/12): only the two-days-without line (yesterday and today), never "kal bhi diya".
 function altW(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
@@ -1567,7 +1570,7 @@ function altW(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return '';const t=ga
  const nt=dnote(date,c.id),ed=NGE.has(c.id),noteV=l=>`<span class="fwnote">📝 ${l}: <b>${esc(nt)}</b> <button class="fwe" onclick="ngwEdit('${c.id}')" aria-label="Note badlein">✎ Badlein</button></span>`;
  if(t&&hit&&f0!=='d'){if(nt&&!ed)return noteV('Lagataar diya');
   return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>${ngwV(c,NGY,'Kyun diya? Wajah likhein')}`}
- if(!t&&!hit&&dRecent(c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
+ if(!t&&!hit&&zeroMilk(date,c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
   return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c,NGW,'Kyun nahi gaya? Wajah likhein')}`}
  return ''}
 // Quick reasons for the day's note: why the milk did not go, or why it went on a day it should not have.
@@ -1584,7 +1587,7 @@ function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),w=altW(c),
 function ftotV(){const C=custs(),done=C.filter(c=>dlines(date,c.id).length).length,V=dday(date),milk=Object.entries(V.q).filter(([i])=>isMilk(i)).reduce((s,[,v])=>s+v,0),a=C.reduce((s,c)=>s+lamt(c.id),0);
  return `<span>${done} / ${C.length} customers · Doodh ${fq(milk)} litre</span><b>Kul Rs ${f(a)}</b>`}
 function ftotUp(){const e=$('#ftot');if(e)e.innerHTML=ftotV()}
-function frow(c){const mi=milkOf(c.id),e=((S.dl.d[date]||{})[c.id]||{})[mi],v=e&&!e.del?e.q:'',op=fOpen===c.id,done=dlines(date,c.id).length>0;
+function frow(c){const mi=milkOf(c.id),e=((S.dl.d[date]||{})[c.id]||{})[mi],v=e&&!e.del?e.q:zeroMilk(date,c.id)?0:'',op=fOpen===c.id,done=dlines(date,c.id).length>0||zeroMilk(date,c.id);
  return `<div class="frow${done?' done':''}" id="fr_${c.id}"><div class="fl"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span>
  <span class="fu" aria-label="Kitna doodh jata hai">${uqTxt(c)||'–'}</span>
  <input type="number" inputmode="decimal" enterkeyhint="next" class="fq" data-c="${c.id}" value="${v}" placeholder="${lastMilk(c.id,mi)}" onchange="fset('${c.id}','${mi}',this.value)" aria-label="${esc(c.name)}: doodh litre">
@@ -1599,7 +1602,7 @@ function flistV(){const s=dq.toLowerCase(),C=ecusts().filter(c=>(c.name+' '+(c.a
 // Redraws only this line so the keyboard and scroll stay where they are.
 function fredraw(c){const r=$('#fr_'+c);if(r)r.outerHTML=frow(cst(c));head();ftotUp()}
 function fset(c,mi,v){if(n(v)<0){alert('Minus mat likhein.');fredraw(c);return}putD(c,mi,v);
- const r=$('#fr_'+c);if(r){r.classList.toggle('done',dlines(date,c).length>0);r.querySelector('.fx').innerHTML=fextra(cst(c),mi)}head();ftotUp()}
+ const r=$('#fr_'+c);if(r){r.classList.toggle('done',dlines(date,c).length>0||zeroMilk(date,c));r.querySelector('.fx').innerHTML=fextra(cst(c),mi)}head();ftotUp()}
 function fplus(c){fOpen=fOpen===c?null:c;fredraw(c);const x=$('#fn_'+c);if(x){x.focus();x.select()}}
 function fadd(c){const i=$('#fi_'+c).value,v=$('#fn_'+c).value;if(!n(v)||n(v)<0){alert('Kitna likhein.');return}putD(c,i,v);fOpen=null;fredraw(c);fnext(c)}
 function fdel(c,i){putD(c,i,'');fredraw(c)}
