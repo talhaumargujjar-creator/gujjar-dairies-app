@@ -1556,9 +1556,10 @@ const lamt=c=>dlines(date,c).reduce((s,[i,e])=>s+damt(i,e,c),0);
 // Ek din chhor kar customers (owner, 25/12): a red line when milk is written today and was also given yesterday,
 // or when neither yesterday nor today has milk (two days without), so the rider's mistake shows at once.
 const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&!e.del&&n(e.q)>0);
-function altW(c){if(frOf(c)!=='a')return '';const y=addDay(date,-1),t=gaveMilk(date,c.id),k=gaveMilk(y,c.id);
- if(t&&k)return `<span class="fwarn">⚠ Kal (${pk(y)}) bhi diya tha, ye ek din chhor kar wala customer hai</span>`;
- if(!t&&!k&&dRecent(c.id))return `<span class="fwarn">⚠ Kal (${pk(y)}) bhi nahi diya tha, 2 din se doodh nahi gaya</span>`;return ''}
+// Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
+function altW(c){const g={a:1,t:2}[frOf(c)];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
+ if(t&&hit)return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>`;
+ if(!t&&!hit&&dRecent(c.id))return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>`;return ''}
 function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),nt=dnote(date,c.id),a=lamt(c.id);
  return altW(c)+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
