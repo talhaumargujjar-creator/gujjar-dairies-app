@@ -1560,11 +1560,12 @@ const lamt=c=>dlines(date,c).reduce((s,[i,e])=>s+damt(i,e,c),0);
 // or when neither yesterday nor today has milk (two days without), so the rider's mistake shows at once.
 const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&!e.del&&n(e.q)>0);
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
-function altW(c){const g={a:1,t:2}[frOf(c)];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
+// Roz wale (owner, 25/12): only the two-days-without line (yesterday and today), never "kal bhi diya".
+function altW(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
  // Once the reason is written the red line goes and the note shows in its place, with ✎ to change it (owner, 25/12);
  // the next day is a new day, so the red line comes back if the pattern is broken again.
  const nt=dnote(date,c.id),ed=NGE.has(c.id),noteV=l=>`<span class="fwnote">📝 ${l}: <b>${esc(nt)}</b> <button class="fwe" onclick="ngwEdit('${c.id}')" aria-label="Note badlein">✎ Badlein</button></span>`;
- if(t&&hit){if(nt&&!ed)return noteV('Lagataar diya');
+ if(t&&hit&&f0!=='d'){if(nt&&!ed)return noteV('Lagataar diya');
   return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>${ngwV(c,NGY,'Kyun diya? Wajah likhein')}`}
  if(!t&&!hit&&dRecent(c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
   return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c,NGW,'Kyun nahi gaya? Wajah likhein')}`}
