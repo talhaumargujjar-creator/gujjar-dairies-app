@@ -891,7 +891,7 @@ function mstatsV(){const a=mside(date,'sup'),g=mside(date,'buy'),df=r2(a-g);
 function mavg(d){let t=0,kg=0,miss=false;S.mk.ps.filter(p=>p.kind==='sup').forEach(p=>{const k=mtot(d,p.id);if(!k)return;const a=mamt(d,p.id);t+=a.t;kg+=k;if(a.noRate||a.noMandi)miss=true});
  return {t,kg,mun:kg>0?t/(kg/40):0,miss}}
 function mavgV(d){const x=mavg(d);
- return `<div class="stat stw" style="--sc:var(--c3)"><span>Aaj ka ausat rate</span><b class="sm">${x.kg>0?`Rs ${f(r2(x.mun))} fi mun <small class="muted">(Rs ${r2(x.mun/40).toLocaleString('en-PK')} fi kg)</small>`:'—'}</b>${x.miss?'<small class="neg">Kisi party ka rate ya mandi rate nahi likha</small>':''}${x.kg>0?`<small class="muted">Rs ${f(r2(x.t))} ÷ ${fmk(x.kg)}</small>`:''}</div>`}
+ return `<div class="stat stw" style="--sc:var(--c3)"><span>Ausat khareed rate</span><b class="sm">${x.kg>0?`Rs ${f(r2(x.mun))} fi mun <small class="muted">(Rs ${r2(x.mun/40).toLocaleString('en-PK')} fi kg)</small>`:'—'}</b>${x.miss?'<small class="neg">Kisi party ka rate ya mandi rate nahi likha</small>':''}${x.kg>0?`<small class="muted">Rs ${f(r2(x.t))} ÷ ${fmk(x.kg)}</small>`:''}</div>`}
 const MROWS=[['b','Bandhi'],['c','Cow'],['l','Mandi se liya'],['s','Mandi ko becha (bhains)'],['g','Mandi ko becha (gaye)']];
 let mp=null,pOpen=false;
 const mps=()=>S.mk.ps.filter(p=>!p.off);
