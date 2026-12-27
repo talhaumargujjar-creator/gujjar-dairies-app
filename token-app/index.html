@@ -133,13 +133,15 @@ function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)|
  if(s.sh&&!s.days[s.sh.d]?.t)s.sh=null;
  s.set={...DEF.set,...s.set};return s}
 function okT(t){return !!t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&typeof x[2]==='number'&&typeof (x[3]||0)==='number'&&(x[5]===undefined||x[5]>0))}
-function okI(i){return !!i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u)}
+function okI(i){return !!i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.hk||/^\w+\*0\.\d+$/.test(i.hk))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u)}
 function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>okI(i))&&!!s.days&&typeof s.days==='object'&&!!s.set&&(!s.sh||typeof s.sh.d==='string')&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(okT):!!d.sum&&typeof d.sum==='object'))}
 // Item list (table token_list): only the owner changes it, v orders the changes, q.i sends them. o = place in the list.
-const IF=['n','u','r','c','p','h','m'];
+const IF=['n','u','r','c','p','h','m','hk'];
+// A pack sold at a part of the Hisaab rate, e.g. 0.25 of a kilo of ghee: h is empty and hk = 'Hisaab item id*0.25'.
+const hid=i=>i.h||(i.hk||'').split('*')[0],part=i=>+(i.hk||'').split('*')[1]||1,prt=(r,k)=>Math.round(r*k*100)/100;
 function touchI(s,i){i.v=Math.max(Date.now(),(i.v||0)+1);s.q.i[i.id]=1}
 // Still exactly as the app came? The rate of a linked item does not count, it comes from the Hisaab App.
-function asCame(i){const k=DEF.items.findIndex(x=>x.id===i.id),d=DEF.items[k];return !!d&&!i.off&&i.o===k&&IF.every(f=>(f==='r'&&i.h)||(i[f]||'')===(d[f]||''))}
+function asCame(i){const k=DEF.items.findIndex(x=>x.id===i.id),d=DEF.items[k];return !!d&&!i.off&&i.o===k&&IF.every(f=>(f==='r'&&hid(i))||(i[f]||'')===(d[f]||''))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
 function p2(n){return String(n).padStart(2,'0')}
@@ -180,17 +182,17 @@ async function login(ev){ev.preventDefault();const b=$('lb'),er=t=>{$('le').text
  }catch(x){er(x.no?(x.message==='email_not_confirmed'?'Pehle apni email par aaya hua link dabayein.':'Naam/number ya password ghalat hai.'):x.st===429?'Bohat dafa koshish hui. Thori der baad karein.':navigator.onLine?'Server se jawab nahi aaya, dobara karein.':'Pehli dafa login ke liye internet chahiye.')}}
 // Rates come from the Hisaab app (item.h = its item id) through token_rates(). The shop gets only the items listed in token_items.
 let HL=[];
-async function pull(t){const H={apikey:SK,Authorization:'Bearer '+t,'Content-Type':'application/json'},ids=[...new Set(items().map(i=>i.h).filter(Boolean))];
+async function pull(t){const H={apikey:SK,Authorization:'Bearer '+t,'Content-Type':'application/json'},ids=[...new Set(items().map(hid).filter(Boolean))];
  if(own()&&ids.length)await ft(SB+'/rest/v1/token_items?on_conflict=item_id',{method:'POST',headers:{...H,Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(ids.map(item_id=>({item_id})))});
  const q=await ft(SB+'/rest/v1/rpc/token_rates',{method:'POST',headers:H,body:'{}'});if(!q.ok)throw Error('rates');
- HL=(await q.json()).map(x=>({id:String(x.id),n:String(x.name),r:+x.rate}));const R=new Map(HL.map(x=>[x.id,x.r])),ch=i=>R.get(i.h)>0&&R.get(i.h)!==i.r;
+ HL=(await q.json()).map(x=>({id:String(x.id),n:String(x.name),r:+x.rate}));const R=new Map(HL.map(x=>[x.id,x.r])),nr=i=>prt(R.get(hid(i)),part(i)),ch=i=>nr(i)>0&&nr(i)!==i.r;
  if(!ME)return;setMe({...ME,ra:Date.now()});
- if(items().some(ch)&&change(s=>{for(const i of s.items)if(ch(i))i.r=R.get(i.h)})&&tab!=='set')render();
+ if(items().some(ch)&&change(s=>{for(const i of s.items)if(ch(i))i.r=nr(i)})&&tab!=='set')render();
  if(tab==='set'){if($('nh'))$('nh').innerHTML=optH($('nh').value);if($('ra'))$('ra').textContent=raT();for(const i of items())if($('r_'+i.id))$('r_'+i.id).textContent=rtx(i)}}
 const raT=()=>ME?.ra?'Hisaab App se rate aakhri dafa: '+pk(today(new Date(ME.ra)))+' '+tm(ME.ra):'Hisaab App se rate abhi nahi aaye.';
-const rtx=i=>rs(i.r)+(i.u==='ADAD'?'':' / '+i.u)+(i.h?'':' (hath se likha)')+(i.m&&items().some(x=>x.id===i.m)?', ginti '+items().find(x=>x.id===i.m).n+' mein':'');
+const rtx=i=>rs(i.r)+(i.u==='ADAD'?'':' / '+i.u)+(hid(i)?part(i)<1?' ('+part(i)+' ka, Hisaab App se)':'':' (hath se likha)')+(i.m&&items().some(x=>x.id===i.m)?', ginti '+items().find(x=>x.id===i.m).n+' mein':'');
 const optH=v=>'<option value="">Nahi, rate khud likhna hai</option>'+(v&&!HL.some(x=>x.id===v)?`<option value="${esc(v)}" selected>Jura hua hai</option>`:'')+HL.map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.n)} (${rs(x.r)})</option>`).join('');
-function pickH(){const x=HL.find(x=>x.id===$('nh').value);$('nr').disabled=!!$('nh').value;if(x){$('nr').value=x.r;if(!$('nn').value.trim())$('nn').value=x.n.replace(/[^ -~]|\|/g,'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,24)}}
+function pickH(){const x=HL.find(x=>x.id===$('nh').value);$('nr').disabled=!!$('nh').value;$('nk').disabled=!$('nh').value;if(!$('nh').value)$('nk').value='1';if(x){$('nr').value=prt(x.r,+$('nk').value);if(!$('nn').value.trim())$('nn').value=x.n.replace(/[^ -~]|\|/g,'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,24)}}
 async function rateNow(){if(!navigator.onLine)return say('Internet nahi hai.');const b=ME.ra;await check(1);if(ME)say(ME.ra!==b?'Hisaab App se rate aa gaye.':'Rate nahi aa sake, dobara karein.')}
 // The access token lasts about an hour. One refresh at a time: the sign-in key changes on every use.
 let AT=null,tkP=null;
@@ -231,7 +233,7 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
  const ni=is.map(r=>({...r.data,id:r.id,o:r.ord,off:r.off,u:r.data?.u,v:r.u})).filter(i=>okI(i)&&(S.items.find(x=>x.id===i.id)?.v||0)<i.v);
  // The owner's first time with the shared list: what this device has and the server does not goes up.
  const seed=own()&&!S.io;
- if(!ME||(S.ok&&!nd.length&&!nt.length&&!ni.length&&!seed))return;const was=cur(),ih=items().map(i=>i.h).join();
+ if(!ME||(S.ok&&!nd.length&&!nt.length&&!ni.length&&!seed))return;const was=cur(),ih=items().map(hid).join();
  if(!change(s=>{const day=k=>s.days[k]||(s.days[k]={last:0,t:[]}),T=new Set();
   for(const r of nd){const D=day(r.id);if((D.u||0)>=r.u)continue;D.at=r.start_at;if(r.end_at)D.end=r.end_at;else delete D.end;if(r.del)D.x=1;else delete D.x;D.u=r.u;delete s.q.s[r.id]}
   for(const r of nt){const D=day(r.shift);if(!D.t)continue;const t=D.t.find(t=>t.id===r.id);if(!t)D.t.push({id:r.id,n:r.n,at:r.at,i:r.i,s:r.del||s.q.x[r.id]?-1:0});else if(r.del)t.s=-1;T.add(D)}
@@ -239,11 +241,11 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
   for(const n of ni){const i=s.items.find(x=>x.id===n.id);if((i?.v||0)>=n.v)continue;
    // First meeting of an edited list with one that is still as the app came: the edited one stays.
    if(seed&&i&&!i.v&&n.v===1&&!asCame(i))continue;
-   const rate=i&&i.h&&i.h===n.h?i.r:n.r;if(i){Object.assign(i,n,{r:rate});if(!n.off)delete i.off}else{if(!n.off)delete n.off;s.items.push(n)}delete s.q.i[n.id]}
+   const rate=i&&hid(i)&&hid(i)===hid(n)&&part(i)===part(n)?i.r:n.r;if(i){Object.assign(i,n,{r:rate});if(!n.off)delete i.off}else{if(!n.off)delete n.off;s.items.push(n)}delete s.q.i[n.id]}
   if(seed){for(const i of s.items)if(!i.v){const c=asCame(i);if(!c&&!i.off&&s.items.some(x=>x!==i&&x.v&&!x.off&&x.n.toLowerCase()===i.n.toLowerCase()))i.off=1;if(c){i.v=1;s.q.i[i.id]=1}else touchI(s,i)}s.io=1}
   if(ni.length)s.items.sort((a,b)=>a.o-b.o);if(is.length)s.ci=is[is.length-1].sa;
   if(ds.length)s.cs=ds[ds.length-1].sa;if(ts.length)s.cv=ts[ts.length-1].sa;s.ok=1;fixSh(s)}))throw Error('full');
- if(seed)syMore=true;for(const id in cart)if(!items().some(i=>i.id===id))delete cart[id];if(items().map(i=>i.h).join()!==ih)pull(j.access_token).catch(()=>{});
+ if(seed)syMore=true;for(const id in cart)if(!items().some(i=>i.id===id))delete cart[id];if(items().map(hid).join()!==ih)pull(j.access_token).catch(()=>{});
  fold();if(!S.days[vday]||vday===was)vday=cur()||keys()[0]||'';
  // Redraw only what cannot disturb someone who is typing or choosing items.
  if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh||(ni.length&&!$('qd').open&&document.activeElement?.id!=='sq')))||(tab==='set'&&ni.length&&!edI&&!$('nn').value&&!document.activeElement?.closest?.('input,select')))render();else head()}
@@ -360,8 +362,9 @@ function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option 
  <label for="s1">Phone number ya naam</label><input id="s1" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Jaise 03001234567 ya shop" required><label for="s2">Password (kam se kam 6)</label><input id="s2" type="text" minlength="6" maxlength="72" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required>
  <button class="go" id="s3">Shop ka login banayein</button></form><div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><span class="acts ed"><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></span></div>`).join('')}
  <p class="mut" id="ra">${raT()}</p><button class="b" onclick="rateNow()">Abhi rate layein</button></div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
- <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?.h||'')}</select>
- <label for="nr">Rate (Rs.)</label><input id="nr" ${e?.h?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
+ <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?hid(e):'')}</select>
+ <label for="nk">Us ka kitna hissa? (jaise ghee ka 0.25 kg)</label><select id="nk" ${e&&hid(e)?'':'disabled'} onchange="pickH()">${o(1,'Poora',e?part(e):1)}${[...new Set([.25,.5,...(e&&part(e)<1?[part(e)]:[])])].map(k=>o(k,k,e?part(e):1)).join('')}</select>
+ <label for="nr">Rate (Rs.)</label><input id="nr" ${e&&hid(e)?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
  <label for="nm">Ginti kis item mein jure? (jaise 100 wala Garam Doodh)</label><select id="nm">${o('','Kisi mein nahi',e?.m||'')}${items().filter(i=>i.id!==edI&&!i.m).map(i=>o(i.id,esc(i.n),e?.m)).join('')}</select>
  <label for="nc">Qism (jaise Milk, Dahi, Deals)</label><input id="nc" maxlength="16" list="cl" autocomplete="off" value="${e?esc(e.c):''}"><datalist id="cl">${[...new Set([...cats(),'Deals'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u==='ADAD'?'ADAD (1, 2, 3)':u,e?.u)).join('')}</select>
@@ -376,9 +379,9 @@ const ascii=n=>/^[\x20-\x7e]+$/.test(n)&&!n.includes('|');
 function name(n,skip){n=(n||'').trim().replace(/\s+/g,' ').slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n.toLowerCase()===n.toLowerCase()&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
 // Photos are cropped to a small square so they fit in the device's storage.
 async function photo(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,240,240);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
-async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),h=$('nh').value,m=$('nm').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
+async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),H=$('nh').value,K=+$('nk').value,h=K<1?'':H,hk=H&&K<1?H+'*'+K:'',m=$('nm').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
  let p;if(f)try{p=await photo(f)}catch(e){return say('Ye tasveer nahi khuli, doosri chunein.')}
- if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h,m});if(p)i.p=p;touchI(s,i)}else{const i={id:'i'+Date.now().toString(36),n,r,u,c,h,m,p:p||'',o:Math.max(-1,...s.items.map(x=>x.o))+1};s.items.push(i);touchI(s,i)}})){sync();if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
+ if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h,hk,m});if(p)i.p=p;touchI(s,i)}else{const i={id:'i'+Date.now().toString(36),n,r,u,c,h,hk,m,p:p||'',o:Math.max(-1,...s.items.map(x=>x.o))+1};s.items.push(i);touchI(s,i)}})){sync();if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(H)check(1)}}
 function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{const x=s.items.find(x=>x.id===id);x.off=1;touchI(s,x)});delete cart[id];if(edI===id)edI=null;render();sync()}
 function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]];s.items.forEach((i,k)=>{if(i.o!==k){i.o=k;touchI(s,i)}})});render();sync()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}
