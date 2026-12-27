@@ -103,7 +103,7 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
  .tk{padding:2mm 2mm 8mm;break-after:page}.tk:last-child{break-after:auto}
  .tk .s{font-size:14px;font-weight:700}.tk .n{font-size:38px;font-weight:700;line-height:1.3}
  .tk .l{border-top:1px dashed #000;padding:5px 0;font-size:16px}
- .tk .i{text-align:left;font-size:17px;padding:3px 0;overflow-wrap:anywhere}.tk .i div{display:flex;justify-content:space-between}
+ .tk .i{text-align:left;font-size:21px;font-weight:700;padding:3px 0;overflow-wrap:anywhere}.tk .i div{display:flex;justify-content:space-between}
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
@@ -307,9 +307,10 @@ const stamp=t=>pk(today(new Date(t.at)))+' '+tm(t.at);
 function escpos(t,cp,copy){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n';let o='';
  const big=s=>{const k=s.length*3<=W?2:s.length*2<=W?1:0;return G+'!'+String.fromCharCode(k*17)+s+'\n'+G+'!\x00'};
  for(let c=1;c<=cp;c++){o+=E+'@'+E+'a\x01'+(S.set.shop?E+'E\x01'+wrap(S.set.shop,W).join('\n')+'\n'+E+'E\x00':'')+(c>1?'DUKAAN KI PARCHI\n':'')+(copy?'** DOBARA PRINT **\n':'')
-  +big('Token: '+t.n)+hr+'Date: '+stamp(t)+'\n'+hr+'ORDERED ITEMS\n'+hr+E+'a\x00'+G+'!\x01';
-  for(const x of t.i)o+=wrap(x[0],W).join('\n')+'\n'+row((x[3]||0)+' x '+qt(x),rs(la(x)),W)+'\n';
-  o+=G+'!\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
+  +big('Token: '+t.n)+hr+'Date: '+stamp(t)+'\n'+hr+'ORDERED ITEMS\n'+hr+E+'a\x00'+E+'E\x01';
+  // Double width and height, bold; a rate line too long for that prints narrow but still on one line.
+  for(const x of t.i){const a=(x[3]||0)+' x '+qt(x),b=rs(la(x)),k=a.length+b.length<W/2;o+=G+'!\x11'+wrap(x[0],W/2).join('\n')+'\n'+(k?'':G+'!\x01')+row(a,b,k?W/2:W)+'\n'}
+  o+=G+'!\x00'+E+'E\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
  return o}
 const canc=k=>(S.days[k]?.t||[]).filter(t=>t.s===-1).length;
 function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at):'-'],...(lastAt(k)?[['Aakhri token',dt(lastAt(k))]]:[]),['Khatam',d.end?dt(d.end):'Chal rahi hai'],0];
@@ -320,7 +321,7 @@ function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)
  return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(k.slice(0,10))+'\n'+G+'!\x00'+(k.length>10?'SHIFT '+k.slice(11)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
   +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
 function prSum(){const k=vday;if(S.set.pm!=='sys')return send(sumEsc(k));const {L,a}=sumLines(k);
- $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
+ $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i" style="font-size:16px;font-weight:400"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
 function rawPrint(t,cp,copy){send(escpos(t,cp,copy))}
 function send(x){location.href='intent:base64,'+btoa(x)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
