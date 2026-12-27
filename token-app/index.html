@@ -49,7 +49,7 @@ h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.mut{color:var(--mut)}
 .row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .row:last-child{border:0}.amt{min-width:92px;text-align:right}.row .g{flex:1;min-width:110px;overflow-wrap:anywhere}
 .b{min-height:46px;min-width:46px;padding:6px 14px;border:1px solid var(--line);border-radius:11px;background:var(--field);font-weight:600}
-.b.red{color:var(--red)}.b.grn{color:var(--grn);background:var(--grnbg)}.b.on{background:var(--soft);border-color:var(--bink);color:var(--bink)}
+.b.red{color:var(--red)}.b.on{background:var(--soft);border-color:var(--bink);color:var(--bink)}
 .q{min-width:78px;text-align:center;font-weight:700;font-size:19px}
 .go{width:100%;min-height:64px;border:0;border-radius:14px;background:#2e4791;color:#fff;font-size:21px;font-weight:700;margin-top:10px}
 .go:disabled{background:var(--line);color:var(--mut)}
@@ -81,7 +81,7 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
 const DEF={v:1,lk:2,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a5',n:'Garam Doodh 100',u:'ADAD',r:100,c:'Milk',p:'img/garam.jpg',h:'',m:'a2'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],sh:null,days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
-let S=read(),tab='token',cat='',find='',edI=null,cart={},vday='',only=false,lastNo=null;
+let S=read(),tab='token',cat='',find='',edI=null,cart={},vday='',lastNo=null;
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 // Fill fields that data saved by the first version does not have.
 function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}// Once only: Garam Doodh had no Hisaab item when links were first saved. A later choice by the owner is kept.
@@ -215,17 +215,16 @@ function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).ma
 function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
-function vList(){const D=S.days[vday],all=(D?.t||[]),L=all.filter(t=>!only||t.s===0).slice().reverse();
+function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
  return `${pickS()}
- <p style="display:flex;gap:8px;margin-top:12px"><button class="b ${only?'':'on'}" onclick="only=false;render()">Sab (${all.length})</button><button class="b ${only?'on':''}" onclick="only=true;render()">Baqi (${all.filter(t=>t.s===0).length})</button></p>
  <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
- ${t.s===-1?'<span class="tag r1">Cancel</span>':`${t.s===1?`<button class="b on" onclick="st(${t.n},0)">✓ Diya hua</button>`:`<button class="b grn" onclick="st(${t.n},1)">De diya</button>`}<button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} cancel karna hai?'))st(${t.n},-1)">Cancel</button>`:''}`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
+ ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))st(${t.n},-1)">Delete</button>`:''}`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
  if(!S.days[vday])return pickS();const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
- return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
+ return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Delete kiye hue token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
 function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
  return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
@@ -274,7 +273,7 @@ const canc=k=>(S.days[k]?.t||[]).filter(t=>t.s===-1).length;
 function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at):'-'],...(lastAt(k)?[['Aakhri token',dt(lastAt(k))]]:[]),['Khatam',d.end?dt(d.end):'Chal rahi hai'],0];
  for(const x in r.s){const [n,u]=x.split('|');L.push([n+' x '+qt([n,u,r.s[x]]),r.p[x]===undefined?'':rs(r.p[x])])}
  for(const x in r.m){const n=x.split('|')[0],z=cnv(r.m[x]);L.push(0,['Kul '+n,(r.s[x]||0)+' + '+z+' = '+Math.round(((r.s[x]||0)+z)*100)/100])}
- L.push(0,['Kul token',String(r.c)]);if(canc(k))L.push(['Cancel token',String(canc(k))]);return{L,a:r.a}}
+ L.push(0,['Kul token',String(r.c)]);if(canc(k))L.push(['Delete token',String(canc(k))]);return{L,a:r.a}}
 function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n',{L,a}=sumLines(k);
  return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(k.slice(0,10))+'\n'+G+'!\x00'+(k.length>10?'SHIFT '+k.slice(11)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
   +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
