@@ -19,14 +19,23 @@ main{max-width:900px;margin:0 auto;padding:14px 14px calc(100px + env(safe-area-
 nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;min-height:60px;background:none;border:0;color:var(--mut);font-weight:600}
 nav button[aria-current]{color:var(--bink);box-shadow:inset 0 3px var(--bink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
-.it{min-height:92px;background:var(--card);border:2px solid var(--line);border-radius:14px;font-size:20px;font-weight:700;padding:8px;overflow-wrap:anywhere}
-.it small{display:block;font-size:14px;font-weight:500;color:var(--mut)}
-.it{position:relative}.it i{position:absolute;top:-8px;right:-4px;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:#c71c2b;color:#fff;font:800 20px/36px system-ui,sans-serif}
-.it.plus{border-style:dashed;color:var(--mut)}
-.bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));padding:8px 14px;background:var(--bg);border-top:1px solid var(--line);z-index:4}.bar .go{margin:0 auto;display:block;max-width:872px}
-main.tk1{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
-.it.on{border-color:var(--bink);background:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;min-height:186px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 8px;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.it img,.it .ph{width:104px;height:104px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:40px;color:var(--bink)}
+.it .rs{color:var(--red);font-size:17px;margin-top:auto}
+.cell{position:relative}.cell i{position:absolute;top:-8px;right:-4px;min-width:40px;height:40px;padding:0 8px;border-radius:20px;background:#c71c2b;color:#fff;font:800 21px/40px system-ui,sans-serif;text-align:center;z-index:1;pointer-events:none}
+.cell .mn{position:absolute;top:6px;left:6px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:700;line-height:1;z-index:1}
+.it.plus{border-style:dashed;color:var(--mut);justify-content:center}.it.on{border-color:var(--bink);background:var(--soft)}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cats .b.on{background:#2e4791;color:#fff;border-color:#2e4791}
+.bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));padding:10px 16px;background:var(--card);border-top:1px solid var(--line);z-index:4;display:flex;align-items:center;gap:14px}
+.bar b{flex:1;font-size:clamp(21px,5.5vw,32px);white-space:nowrap}.bar .go{margin:0;background:#17734a;flex:1;max-width:420px}.bar .go:disabled{background:var(--line)}
+main.tk1{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+.th{width:44px;height:44px;border-radius:50%;object-fit:cover}
+@media(min-width:760px){
+ main{max-width:1200px;padding-bottom:24px}main.tk1{padding-bottom:120px}
+ nav{position:static;border:0;padding:0 12px;border-bottom:1px solid var(--line)}nav button{min-height:50px}nav button[aria-current]{box-shadow:inset 0 -3px var(--bink)}
+ .bar{bottom:0;padding:12px 24px calc(12px + env(safe-area-inset-bottom))}#msg{bottom:110px}
+}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.mut{color:var(--mut)}
 .row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -49,22 +58,25 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
  body{background:#fff}header,main,nav,#msg{display:none!important}
  #prt{display:block;color:#000;font-family:Arial,sans-serif;text-align:center}
  .tk{padding:2mm 2mm 8mm;break-after:page}.tk:last-child{break-after:auto}
- .tk .s{font-size:14px;font-weight:700}.tk .n{font-size:64px;font-weight:800;line-height:1.1}
- .tk .i{font-size:20px;font-weight:700;text-align:left;border-top:1px dashed #000;padding:3px 0;overflow-wrap:anywhere}
- .tk .d{font-size:12px;border-top:1px dashed #000;padding-top:4px}
+ .tk .s{font-size:14px;font-weight:700}.tk .n{font-size:38px;font-weight:700;line-height:1.3}
+ .tk .l{border-top:1px dashed #000;padding:5px 0;font-size:16px}
+ .tk .i{text-align:left;font-size:17px;padding:3px 0;overflow-wrap:anywhere}.tk .i div{display:flex;justify-content:space-between}
+ .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
 <header><div><b id="shop"></b><small id="day"></small></div><div class="next"><small>Agla token</small><strong id="nx"></strong></div></header>
-<main id="m"></main>
-<nav id="nav"></nav><div id="msg" role="status"></div><div id="prt"></div>
+<nav id="nav"></nav>
+<main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
-const DEF={v:1,items:[{id:'a1',n:'LASSI',u:'GLASS'},{id:'a2',n:'GARAM DOODH',u:'GLASS'},{id:'a3',n:'DOODH JALEBI',u:'ADAD'},{id:'a4',n:'DOODH KI BOTTLE',u:'ADAD'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:150,c:'Milk',p:'img/garam.jpg'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:150,c:'Milk',p:'img/bottle.jpg'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:150,c:'Milk',p:'img/jalebi.jpg'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
-let S=read(),tab='token',cart={},vday=today(),only=false,lastNo=null;
-function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return s}catch(e){}return JSON.parse(JSON.stringify(DEF))}
-function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&typeof i.id==='string'&&typeof i.n==='string'&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
+let S=read(),tab='token',cat='',find='',edI=null,cart={},vday=today(),only=false,lastNo=null;
+function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
+// Fill fields that data saved by the first version does not have.
+function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||''}s.set={...DEF.set,...s.set};return s}
+function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
 function p2(n){return String(n).padStart(2,'0')}
@@ -74,77 +86,95 @@ const tm=t=>{const d=new Date(t),h=d.getHours();return (h%12||12)+':'+p2(d.getMi
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const $=id=>document.getElementById(id);
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
-const line=x=>x[2]+' '+x[1]+' '+x[0];
+// A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
+const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
+const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>'Rs.'+Math.round(n).toLocaleString('en-PK');
 const items=()=>S.items.filter(i=>!i.off);
-function sum(d){if(!d)return{c:0,s:{}};if(d.sum)return{c:d.c||0,s:d.sum};const s={};let c=0;for(const t of d.t)if(t.s!==-1){c++;for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100}}return{c,s}}
+function sum(d){if(!d)return{c:0,s:{},a:0};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0};const s={};let c=0,a=0;for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100}}return{c,s,a}}
 function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=today(lim);if(!Object.keys(S.days).some(k=>k<l&&S.days[k].t))return;
- change(s=>{for(const k in s.days)if(k<l&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,c:r.c,sum:r.s}}})}
+ change(s=>{for(const k in s.days)if(k<l&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,c:r.c,a:r.a,sum:r.s}}})}
 
 function render(){
- $('shop').textContent=S.set.shop;$('day').textContent=pk(today());$('nx').textContent=(S.days[today()]?.last||0)+1;
+ $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=(S.days[today()]?.last||0)+1;
  $('nav').innerHTML=[['token','Token'],['list','List'],['hisaab','Ginti'],['set','Settings']].map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('');
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
-function go(t){tab=t;vday=today();render();scrollTo(0,0)}
+function go(t){tab=t;edI=null;find='';vday=today();render();scrollTo(0,0)}
 
-function vToken(){const its=items(),sel=its.filter(i=>cart[i.id]);
+const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
+const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
+function vToken(){const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
  const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
- return `<div class="grid">${its.map(i=>`<button class="it ${cart[i.id]?'on':''}" onclick="add('${i.id}')">${cart[i.id]?`<i>${cart[i.id]}</i>`:''}${esc(i.n)}<small>${i.u}</small></button>`).join('')}<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button></div>
- <div class="card"><h2>Is token mein</h2>${sel.map(i=>`<div class="row"><span class="g"><b>${esc(i.n)}</b></span>
- ${frac(i.u)?[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join(''):''}
- <button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')||'<p class="mut">Upar item dabayein. Dobara dabane se ek aur judta hai.</p>'}${sel.length?'<button class="b red" style="width:100%;margin-top:8px" onclick="cart={};render()">Sab saaf karein</button>':''}</div>
- ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}</span><button class="b" onclick="again('${lastNo.d}',${lt.n})">Dobara print</button></div>`:''}
- <div class="bar"><button class="go" ${sel.length?'':'disabled'} onclick="issue()">TOKEN</button></div>`}
+ return `<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
+ <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
+ <div class="grid" id="gr">${grid()}</div>
+ ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
+ ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}<br><b>${rs(ta(lt))}</b></span><button class="b" onclick="again('${lastNo.d}',${lt.n})">Dobara print</button></div>`:''}
+ <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">Token</button></div>`}
+function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c===cat)&&i.n.toLowerCase().includes(f));
+ return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`)}
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
-function issue(){const its=items().filter(i=>cart[i.id]).map(i=>[i.n,i.u,cart[i.id]]);if(!its.length)return;const d=today();
+function issue(){const its=items().filter(i=>cart[i.id]).map(i=>[i.n,i.u,cart[i.id],i.r]);if(!its.length)return;const d=today();
  const t=change(s=>{const D=s.days[d]||(s.days[d]={last:0,t:[]});const t={n:++D.last,at:Date.now(),i:its,s:0};D.t.push(t);return t});
- if(!t)return;cart={};lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
+ if(!t)return;cart={};find='';lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
 function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
 
 function vList(){const D=S.days[vday],all=(D?.t||[]),L=all.filter(t=>!only||t.s===0).slice().reverse();
  return `<label for="vd">Tareekh: ${pk(vday)}</label><input id="vd" type="date" value="${vday}" max="${today()}" onchange="if(this.value){vday=this.value;render()}">
  <p style="display:flex;gap:8px;margin-top:12px"><button class="b ${only?'':'on'}" onclick="only=false;render()">Sab (${all.length})</button><button class="b ${only?'on':''}" onclick="only=true;render()">Baqi (${all.filter(t=>t.s===0).length})</button></p>
- <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${tm(t.at)}</small></span>
+ <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
  ${t.s===-1?'<span class="tag r1">Cancel</span>':`${t.s===1?`<button class="b on" onclick="st(${t.n},0)">✓ Diya hua</button>`:`<button class="b grn" onclick="st(${t.n},1)">De diya</button>`}<button class="b" onclick="again('${vday}',${t.n})">Print</button><button class="b red" onclick="if(confirm('Token ${t.n} cancel karna hai?'))st(${t.n},-1)">Cancel</button>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is din ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function st(n,v){change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
-function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q} ${esc(u)}</b></div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}</div>`;
- const m=vday.slice(0,7),M={c:0,s:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
+function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b></div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}</div>`;
+ const m=vday.slice(0,7),M={c:0,s:{},a:0};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
  return `<label for="vd">Tareekh: ${pk(vday)}</label><input id="vd" type="date" value="${vday}" max="${today()}" onchange="if(this.value){vday=this.value;render()}">${box('Is din',sum(S.days[vday]))}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
-function vSet(){const s=S.set,o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
- return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row"><span class="g"><b>${esc(i.n)}</b> <span class="mut">${i.u}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="ren('${i.id}')">Naam</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
- <label for="nn">Naya item (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise KHEER" autocomplete="off"><label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u)).join('')}</select><button class="go" onclick="newI()">Item jorein</button></div>
+function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
+ return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut">${rs(i.r)}${i.u==='ADAD'?'':' / '+i.u}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
+ </div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
+ <label for="nr">Rate (Rs.)</label><input id="nr" type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
+ <label for="nc">Qism (jaise Milk, Dahi, Deals)</label><input id="nc" maxlength="16" list="cl" autocomplete="off" value="${e?esc(e.c):''}"><datalist id="cl">${[...new Set([...cats(),'Deals'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ <label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u==='ADAD'?'ADAD (1, 2, 3)':u,e?.u)).join('')}</select>
+ <label for="np">Tasveer${e?.p?' (nayi chunein to purani badal jayegi)':''}</label><input id="np" type="file" accept="image/*">
+ <button class="go" onclick="saveI()">${e?'Save karein':'Item jorein'}</button>${e?'<button class="b" style="width:100%;margin-top:8px" onclick="edI=null;render()">Wapas</button>':''}</div>
  <div class="card"><h2>Printer</h2><label for="pm">Print ka tareeqa</label><select id="pm" onchange="opt('pm',this.value)">${o('rawbt','RawBT app se (seedha)',s.pm)}${o('sys','Android ke print se',s.pm)}</select>
  <label for="pw">Kaghaz ki chaurai</label><select id="pw" onchange="opt('w',+this.value)">${o(58,'58 mm (chhota)',s.w)}${o(80,'80 mm (bara)',s.w)}</select>
  <label for="cp">Har token ki kitni parchi</label><select id="cp" onchange="opt('cp',+this.value)">${o(1,'1 (sirf customer)',s.cp)}${o(2,'2 (customer aur dukaan)',s.cp)}</select>
- <label for="sn">Parchi par dukaan ka naam</label><input id="sn" maxlength="30" value="${esc(s.shop)}" onchange="shopN(this)"><button class="go" onclick="test()">Test parchi nikalein</button></div>
- <div class="card"><h2>Backup</h2><p class="mut">Token ka hisaab sirf isi phone/tablet mein hai.</p><button class="b" onclick="bk()">Backup file save karein</button><label for="rf">Backup wapas layein</label><input id="rf" type="file" accept=".json,application/json" onchange="rs(this)"></div>`}
+ <label for="sn">Parchi par dukaan ka naam (khaali chhorein to nahi chhapega)</label><input id="sn" maxlength="30" value="${esc(s.shop)}" onchange="shopN(this)"><button class="go" onclick="test()">Test parchi nikalein</button></div>
+ <div class="card"><h2>Backup</h2><p class="mut">Token ka hisaab sirf isi phone/tablet mein hai.</p><button class="b" onclick="bk()">Backup file save karein</button><label for="rf">Backup wapas layein</label><input id="rf" type="file" accept=".json,application/json" onchange="restore(this)"></div>`}
 const ascii=n=>/^[\x20-\x7e]+$/.test(n)&&!n.includes('|');
-function name(n,skip){n=(n||'').trim().toUpperCase().slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n===n&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
-function newI(){const n=name($('nn').value),u=$('nu').value;if(!n)return;if(change(s=>{s.items.push({id:'i'+Date.now().toString(36),n,u})})){render();say(n+' jud gaya.')}}
-function ren(id){const i=S.items.find(x=>x.id===id),v=prompt('Item ka naam',i.n);if(v===null)return;const n=name(v,id);if(n){change(s=>{s.items.find(x=>x.id===id).n=n});render()}}
-function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{s.items.find(x=>x.id===id).off=1});delete cart[id];render()}
+function name(n,skip){n=(n||'').trim().replace(/\s+/g,' ').slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n.toLowerCase()===n.toLowerCase()&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
+// Photos are cropped to a small square so they fit in the device's storage.
+async function photo(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,240,240);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
+async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
+ let p;if(f)try{p=await photo(f)}catch(e){return say('Ye tasveer nahi khuli, doosri chunein.')}
+ if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.')}}
+function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{s.items.find(x=>x.id===id).off=1});delete cart[id];if(edI===id)edI=null;render()}
 function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]]});render()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}
-function shopN(el){const n=el.value.trim();if(!n||!ascii(n)){el.value=S.set.shop;return say('Naam English huroof mein likhein.')}opt('shop',n);render()}
+function shopN(el){const n=el.value.trim();if(n&&!ascii(n)){el.value=S.set.shop;return say('Naam English huroof mein likhein.')}opt('shop',n);render()}
 function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='token-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
-async function rs(el){let s;try{s=JSON.parse(await el.files[0].text())}catch(e){}el.value='';if(!valid(s))return say('Ye Token App ki backup file nahi hai.');
- if(!confirm('Is phone ka maujooda token hisaab backup wale se badal jayega. Theek hai?'))return;s.set={...DEF.set,...s.set};if(change(c=>{for(const k in c)delete c[k];Object.assign(c,s)})){cart={};render();say('Backup wapas aa gaya.')}}
+async function restore(el){let s;try{s=JSON.parse(await el.files[0].text())}catch(e){}el.value='';if(!valid(s))return say('Ye Token App ki backup file nahi hai.');
+ if(!confirm('Is phone ka maujooda token hisaab backup wale se badal jayega. Theek hai?'))return;norm(s);if(change(c=>{for(const k in c)delete c[k];Object.assign(c,s)})){cart={};render();say('Backup wapas aa gaya.')}}
 
 // ---- Printing ----
-function test(){out({n:88,at:Date.now(),i:[['TEST PARCHI','ADAD',1]]},1,false)}
+function test(){out({n:88,at:Date.now(),i:[['Test Item','ADAD',2,150]]},1,false)}
 function out(t,cp,copy){S.set.pm==='sys'?sysPrint(t,cp,copy):rawPrint(t,cp,copy)}
 function wrap(s,w){const r=[];let l='';for(let a of s.split(' ')){while(a.length>w){if(l){r.push(l);l=''}r.push(a.slice(0,w));a=a.slice(w)}if(!l)l=a;else if((l+' '+a).length<=w)l+=' '+a;else{r.push(l);l=a}}if(l)r.push(l);return r}
+const row=(a,b,w)=>a.length+b.length<w?a+' '.repeat(w-a.length-b.length)+b:a+'\n'+' '.repeat(Math.max(0,w-b.length))+b;
+const stamp=t=>pk(today(new Date(t.at)))+' '+tm(t.at);
 function escpos(t,cp,copy){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n';let o='';
- for(let c=1;c<=cp;c++){o+=E+'@'+E+'a\x01'+E+'E\x01'+wrap(S.set.shop,W).join('\n')+'\n'+(c>1?'DUKAAN KI PARCHI\n':'')+(copy?'** DOBARA PRINT **\n':'')+'TOKEN\n'+G+'!\x55'+t.n+'\n'+G+'!\x00'+hr+E+'a\x00'+G+'!\x11';
-  for(const x of t.i)o+=wrap(line(x),W/2).join('\n')+'\n';
-  o+=G+'!\x00'+E+'E\x00'+hr+E+'a\x01'+pk(today(new Date(t.at)))+'  '+tm(t.at)+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
+ const big=s=>{const k=s.length*3<=W?2:s.length*2<=W?1:0;return G+'!'+String.fromCharCode(k*17)+s+'\n'+G+'!\x00'};
+ for(let c=1;c<=cp;c++){o+=E+'@'+E+'a\x01'+(S.set.shop?E+'E\x01'+wrap(S.set.shop,W).join('\n')+'\n'+E+'E\x00':'')+(c>1?'DUKAAN KI PARCHI\n':'')+(copy?'** DOBARA PRINT **\n':'')
+  +big('Token: '+t.n)+hr+'Date: '+stamp(t)+'\n'+hr+'ORDERED ITEMS\n'+hr+E+'a\x00'+G+'!\x01';
+  for(const x of t.i)o+=wrap(x[0],W).join('\n')+'\n'+row((x[3]||0)+' x '+qt(x),rs(la(x)),W)+'\n';
+  o+=G+'!\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
  return o}
 function rawPrint(t,cp,copy){location.href='intent:base64,'+btoa(escpos(t,cp,copy))+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
-function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div>TOKEN</div><div class="n">${t.n}</div>${t.i.map(x=>`<div class="i">${esc(line(x))}</div>`).join('')}<div class="d">${pk(today(new Date(t.at)))} &nbsp; ${tm(t.at)}</div></div>`;$('prt').innerHTML=h;window.print()}
+function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
 
 addEventListener('storage',e=>{if(e.key===KEY){S=read();render()}});
 let cur=today();const tick=()=>{if(today()!==cur){if(vday===cur)vday=today();cur=today();if(tab!=='set')render()}};
