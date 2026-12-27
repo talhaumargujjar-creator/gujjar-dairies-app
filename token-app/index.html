@@ -72,12 +72,14 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
-const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:150,c:'Milk',p:'img/garam.jpg'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
 let S=read(),tab='token',cat='',find='',edI=null,cart={},vday=today(),only=false,lastNo=null;
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 // Fill fields that data saved by the first version does not have.
-function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}s.set={...DEF.set,...s.set};return s}
+function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}// Once only: Garam Doodh had no Hisaab item when links were first saved. A later choice by the owner is kept.
+ if(!s.lk){const g=s.items.find(i=>i.id==='a2');if(g&&!g.h)g.h=DEF.items[1].h;s.lk=1}
+ s.set={...DEF.set,...s.set};return s}
 function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
