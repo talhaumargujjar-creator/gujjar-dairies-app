@@ -199,8 +199,11 @@ const cnv=o=>Math.round(+o.f.toFixed(6));
 function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=today(lim);if(!Object.keys(S.days).some(k=>k<l&&k!==cur()&&S.days[k].t))return;
  change(s=>{for(const k in s.days)if(k<l&&k!==s.sh?.d&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,at:s.days[k].at,end:s.days[k].end,lt:s.days[k].t[s.days[k].t.length-1]?.at,p:r.p,c:r.c,a:r.a,sum:r.s,m:r.m}}})}
 
+// The next number follows the highest token still standing, so deleting the latest token frees its number.
+// A deleted token stays in the list, so look tokens up with live(), never by number alone.
+const nextN=D=>D.t.reduce((a,t)=>t.s===-1?a:Math.max(a,t.n),0)+1,live=(D,n)=>D?.t?.find(t=>t.n===n&&t.s!==-1);
 function render(){
- $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=S.sh?S.days[cur()].last+1:'-';
+ $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';
  $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&tab==='set')tab='token';
@@ -224,7 +227,7 @@ const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.lengt
 function shOpen(k){if(!canBack(k)||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh){if(s.days[s.sh.d].t.length)return;delete s.days[s.sh.d]}delete s.days[k].end;s.sh={d:k}});go('token')}
 function vToken(){if(!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
  const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
- const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
+ const lt=lastNo&&live(S.days[lastNo.d],lastNo.n);
  return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
  <div class="grid" id="gr">${grid()}</div><p class="mut">Zyada ginti likhni ho to item ko dabaye rakhein.</p>
@@ -249,16 +252,16 @@ addEventListener('click',e=>{if(held&&!e.target.closest?.('dialog')){held=false;
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
 function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
- const t=change(s=>{if(!s.sh)return 0;d=s.sh.d;const D=s.days[d];const t={n:++D.last,at:Date.now(),i:its,s:0};D.t.push(t);return t});
+ const t=change(s=>{if(!s.sh)return 0;d=s.sh.d;const D=s.days[d];const t={n:D.last=nextN(D),at:Date.now(),i:its,s:0};D.t.push(t);return t});
  if(!t)return render();cart={};find='';lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
-function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
+function again(d,n){const t=live(S.days[d],n);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
 function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
  return `${pickS()}
  <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no tkn">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
  ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<span class="acts"><button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))st(${t.n},-1)">Delete</button>`:''}</span>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
-function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
+function st(n,v){if(v===-1&&!own())return;change(s=>{const t=live(s.days[vday],n);if(t)t.s=v});render()}
 
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><div class="tiles"><p>Kul token <b>${r.c}</b></p><p>Kul raqam <b>${rs(r.a)}</b></p></div>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row ${hue(n)}"><span class="dot"></span><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row tot"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
  if(!S.days[vday])return pickS();const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
