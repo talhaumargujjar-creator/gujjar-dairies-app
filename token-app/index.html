@@ -13,14 +13,18 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bink);outline-offset:2px}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-header b{font-size:18px;display:block}header small{color:var(--mut)}header .b{font-size:15px;margin-left:auto}
+header b{font-size:18px;display:block}header small{color:var(--mut)}header .t{flex:1;min-width:0}
 .card.login{max-width:440px;margin:24px auto}.err{color:var(--red);font-weight:600}.err:empty{display:none}
 .next{text-align:right;white-space:nowrap}.next strong{display:block;font-size:26px;line-height:1.1;color:var(--bink)}
-main{max-width:900px;margin:0 auto;padding:14px 14px calc(100px + env(safe-area-inset-bottom))}
+main{max-width:900px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
-nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;min-height:60px;background:none;border:0;color:var(--mut);font-weight:600}
-nav button[aria-current]{color:var(--bink);box-shadow:inset 0 3px var(--bink)}
+nav{position:fixed;inset:0 auto 0 0;width:min(300px,82vw);background:var(--card);border-right:1px solid var(--line);z-index:8;padding:calc(12px + env(safe-area-inset-top)) 12px 12px calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;overflow-y:auto;visibility:hidden;transform:translateX(-100%);transition:transform .18s,visibility .18s}
+.mo nav{visibility:visible;transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
+nav h2{padding:8px 14px}nav button{min-height:58px;padding:8px 14px;border:0;border-radius:12px;background:none;text-align:left;font-size:19px;font-weight:600}
+nav button[aria-current]{background:var(--soft);color:var(--bink)}nav .out{margin-top:auto;color:var(--red)}
+#ov{position:fixed;inset:0;background:rgba(10,16,32,.5);z-index:7;display:none}.mo #ov{display:block}
+#mb{min-height:50px;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}#mb span{font-size:24px;line-height:1}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
 .it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;min-height:186px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 8px;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .it img,.it .ph{width:104px;height:104px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:40px;color:var(--bink)}
@@ -29,13 +33,12 @@ nav button[aria-current]{color:var(--bink);box-shadow:inset 0 3px var(--bink)}
 .cell .mn{position:absolute;top:6px;left:6px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:700;line-height:1;z-index:1}
 .it.plus{border-style:dashed;color:var(--mut);justify-content:center}.it.on{border-color:var(--bink);background:var(--soft)}
 .cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cats .b.on{background:#2e4791;color:#fff;border-color:#2e4791}
-.bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));padding:10px 16px;background:var(--card);border-top:1px solid var(--line);z-index:4;display:flex;align-items:center;gap:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:4;display:flex;align-items:center;gap:14px}
 .bar b{flex:1;font-size:clamp(21px,5.5vw,32px);white-space:nowrap}.bar .go{margin:0;background:#17734a;flex:1;max-width:420px}.bar .go:disabled{background:var(--line)}
-main.tk1{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+main.tk1{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .th{width:44px;height:44px;border-radius:50%;object-fit:cover}
 @media(min-width:760px){
  main{max-width:1200px;padding-bottom:24px}main.tk1{padding-bottom:120px}
- nav{position:static;border:0;padding:0 12px;border-bottom:1px solid var(--line)}nav button{min-height:50px}nav button[aria-current]{box-shadow:inset 0 -3px var(--bink)}
  .bar{bottom:0;padding:12px 24px calc(12px + env(safe-area-inset-bottom))}#msg{bottom:110px}
 }
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
@@ -53,7 +56,7 @@ h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.mut{color:var(--mut)}
 label{display:block;font-weight:600;margin:12px 0 4px}
 input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--field)}
 .last{background:var(--grnbg);border-color:var(--grn);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.last .g{flex:1;min-width:140px}
-#msg{position:fixed;left:14px;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;z-index:9;font-weight:600}
+#msg{position:fixed;left:14px;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;z-index:9;font-weight:600}
 #msg:empty{display:none}#prt{display:none}
 @media print{
  @page{margin:0}
@@ -66,8 +69,8 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
-<header><div><b id="shop"></b><small id="day"></small></div><button class="b" id="lo" onclick="logout()">Logout</button><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
-<nav id="nav"></nav>
+<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><span aria-hidden="true">☰</span>Menu</button><div class="t"><b id="shop"></b><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
+<div id="ov" onclick="menu(false)"></div><nav id="nav" aria-label="Menu"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <script>
 'use strict';
@@ -146,12 +149,15 @@ function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=tod
 
 function render(){
  $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=(S.days[today()]?.last||0)+1;
- $('nav').hidden=$('lo').hidden=$('nxb').hidden=!ME;
- if(!ME){$('m').className='';$('m').innerHTML=vLogin();return}
+ $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
+ if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&(tab==='hisaab'||tab==='set'))tab='token';
- $('nav').innerHTML=[['token','Token'],['list','List'],...(own()?[['hisaab','Ginti'],['set','Settings']]:[])].map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('');
+ const P=[['token','Token'],['list','List'],...(own()?[['hisaab','Ginti'],['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+pk(today());
+ $('nav').innerHTML='<h2>Menu</h2>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
-function go(t){tab=t;edI=null;find='';vday=today();render();scrollTo(0,0)}
+function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
+addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+function go(t){menu(false);tab=t;edI=null;find='';vday=today();render();scrollTo(0,0)}
 
 const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
