@@ -91,7 +91,8 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
 .tot{background:var(--soft);border-radius:14px;padding:12px;margin-top:8px;border:0}
 .tkn{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center}.off .tkn{background:var(--redbg)}
 .hero{text-align:center}.hero svg{width:72px;height:72px;color:var(--d1)}.hero .go{background:var(--go)}
-#sy{white-space:nowrap;color:#a9efc9;font-weight:600}#sy:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:5px}#sy.w{color:#ffd98a}#sy.w:before{background:#ffb52e}
+#sy,#pt{white-space:nowrap;color:#a9efc9;font-weight:600}#sy:before,#pt:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:5px}#sy.w,#pt.w{color:#ffd98a}#sy.w:before,#pt.w:before{background:#ffb52e}
+.pst{display:grid;gap:2px;padding:14px 16px;border-radius:12px;background:#fff1d6;color:#7a4a00;font-size:18px}.pst.ok{background:#dff5e7;color:#0d5c33}.card .pst{margin-bottom:12px}
 .login h2{font-size:22px}.lg{display:block;width:104px;height:44px;margin-bottom:3px}.brand{text-align:center;margin:4px 0 14px}.brand img{display:block;margin:0 auto 8px;max-width:100%;height:auto}.brand span{display:inline-block;background:var(--hot);color:#fff;font-weight:800;font-size:24px;letter-spacing:2px;padding:4px 26px;border-radius:8px}
 @media(max-width:480px){header{padding-left:12px;padding-right:12px;gap:10px}header b{font-size:17px}header small{font-size:14px;line-height:1.25;display:block}.next{padding:5px 14px}.next small{font-size:12px}.grid{grid-template-columns:1fr 1fr;gap:12px}#mb{padding:6px 10px}}
 @media(max-width:480px){.acts.ed{flex-direction:row;width:100%}.acts.ed .b:not(:first-child){flex:1}}
@@ -108,7 +109,7 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
-<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><div class="t"><img class="lg" src="img/logo.png" width="104" height="44" alt="Gujjar Dairies"><small id="day"></small> <small id="sy" role="status"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
+<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><div class="t"><img class="lg" src="img/logo.png" width="104" height="44" alt="Gujjar Dairies"><small id="day"></small> <small id="sy" role="status"></small> <small id="pt" role="status" hidden></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
 <div id="ov" onclick="menu(false)"></div><nav id="nav" aria-label="Menu"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <dialog id="qd" aria-labelledby="ql"><form onsubmit="qSave(event)"><h2 id="ql"></h2><input id="qn" autocomplete="off" enterkeyhint="done" aria-labelledby="ql"><p class="err" id="qe" role="alert"></p><div class="two"><button type="button" class="b" onclick="$('qd').close()">Wapas</button><button class="go">Save</button></div></form></dialog>
@@ -231,7 +232,7 @@ function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet ch
 function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Shop: phone number ya naam. Owner: apni email.</p>
  <label for="em">Phone number, naam ya email</label><input id="em" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
  <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Shop ka password bhool gaye? Owner apne login se Settings mein naya bana sakta hai.</p></form>`}
-let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
+let mt;function say(t,ms=4000){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',ms)}
 // A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
 // A smaller serving (item.m = its main item, e.g. Garam Doodh 100) adds [main 'name|unit', main item's rate].
 const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
@@ -239,7 +240,7 @@ const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>
 const items=()=>S.items.filter(i=>!i.off);
 // Each item keeps one of six colours, by its place in the list.
 const hue=n=>{const k=S.items.findIndex(i=>i.n===n);return 'k'+(k<0?0:k%6)};
-const IC={ss:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',token:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',hisaab:'<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',set:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',sun:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/>'};
+const IC={prn:'<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',ss:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',token:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',hisaab:'<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',set:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',sun:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 // m: per main item, q and a = count and money of its small servings, f = money / main rate. Rounded once per day (cnv).
 function sum(d){if(!d)return{c:0,s:{},a:0,m:{},p:{}};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0,m:d.m||{},p:d.p||{}};const s={},m={},p={};let c=0,a=0;
@@ -252,15 +253,17 @@ function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=tod
 // The next number follows the highest token still standing, so deleting the latest token frees its number.
 // A deleted token stays in the list, and two offline devices can use the same number: look tokens up by id.
 const nextN=D=>D.t.reduce((a,t)=>t.s===-1?a:Math.max(a,t.n),0)+1,live=(D,id)=>D?.t?.find(t=>t.id===id&&t.s!==-1);
-const TABS=()=>[['token','Token'],['list','List'],['hisaab','Sale Summary'],...(own()?[['set','Settings']]:[])];
-function head(){$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';$('sy').hidden=!ME;$('day').textContent=!ME?pk(today()):(tab==='token'?'':TABS().find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');syT()}
+const TABS=()=>[['token','Token'],['list','List'],['hisaab','Sale Summary'],...(AP?[['prn','Manage Printer']]:[]),...(own()?[['set','Settings']]:[])];
+function head(){$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';$('sy').hidden=!ME;$('day').textContent=!ME?pk(today()):(tab==='token'?'':TABS().find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');syT();ptT()}
 function render(){
  $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
  if(!ME){head();menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&tab==='set')tab='token';
  const P=TABS();head();
- $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">'+ic('ss')+'Start Shift</button>'+P.map(([k,n],j)=>`<button class="k${[0,3,5,1][j]}" onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">'+ic('out')+'Logout</button>';
- $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
+ $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">'+ic('ss')+'Start Shift</button>'+P.map(([k,n])=>`<button class="k${{token:0,list:3,hisaab:5,set:1,prn:2}[k]}" onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">'+ic('out')+'Logout</button>';
+ $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet,prn:vPrn}[tab]()}
+// The Android app's back button: close what is open, then go to the token page; false = leave the app.
+function gdBack(){if($('qd').open){$('qd').close();return true}if(document.body.classList.contains('mo')){menu(false);return true}if(ME&&tab!=='token'){go('token');return true}return false}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';render();scrollTo(0,0);if(t==='set'&&own())slGet()}
@@ -306,7 +309,7 @@ function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
 function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
  const t=change(s=>{if(!s.sh)return 0;d=s.sh.d;const D=s.days[d];const at=Date.now(),t={id:at.toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0'),n:D.last=nextN(D),at,i:its,s:0};D.t.push(t);s.q.t[t.id]=d;return t});
- if(!t)return render();cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false);if(noBT&&S.set.pm!=='sys')say('Token '+t.n+' save ho gaya. Parchi sirf Android tablet se nikalti hai.')}
+ if(!t)return render();cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false);if(noBT&&!AP&&!sys())say('Token '+t.n+' save ho gaya. Parchi sirf Android tablet se nikalti hai.')}
 function again(d,id){const t=live(S.days[d],id);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
@@ -342,7 +345,7 @@ function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option 
  <label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u==='ADAD'?'ADAD (1, 2, 3)':u,e?.u)).join('')}</select>
  <label for="np">Tasveer${e?.p?' (nayi chunein to purani badal jayegi)':''}</label><input id="np" type="file" accept="image/*">
  <button class="go" onclick="saveI()">${e?'Save karein':'Item jorein'}</button>${e?'<button class="b" style="width:100%;margin-top:8px" onclick="edI=null;render()">Wapas</button>':''}</div>
- <div class="card"><h2>Printer</h2><label for="pm">Print ka tareeqa</label><select id="pm" onchange="opt('pm',this.value)">${o('rawbt','RawBT app se (seedha)',s.pm)}${o('sys','Android ke print se',s.pm)}</select>
+ <div class="card"><h2>Printer</h2>${AP?'<p class="mut">Printer chunna: Menu, Manage Printer.</p>':`<label for="pm">Print ka tareeqa</label><select id="pm" onchange="opt('pm',this.value)">${o('rawbt','RawBT app se (seedha)',s.pm)}${o('sys','Android ke print se',s.pm)}</select>`}
  <label for="pw">Kaghaz ki chaurai</label><select id="pw" onchange="opt('w',+this.value)">${o(58,'58 mm (chhota)',s.w)}${o(80,'80 mm (bara)',s.w)}</select>
  <label for="cp">Har token ki kitni parchi</label><select id="cp" onchange="opt('cp',+this.value)">${o(1,'1 (sirf customer)',s.cp)}${o(2,'2 (customer aur dukaan)',s.cp)}</select>
  <label for="sn">Parchi par dukaan ka naam (khaali chhorein to nahi chhapega)</label><input id="sn" maxlength="30" value="${esc(s.shop)}" onchange="shopN(this)"><button class="go" onclick="test()">Test parchi nikalein</button></div>
@@ -358,13 +361,26 @@ function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana 
 function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]]});render()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}
 function shopN(el){const n=el.value.trim();if(n&&!ascii(n)){el.value=S.set.shop;return say('Naam English huroof mein likhein.')}opt('shop',n);render()}
-function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='token-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+function bk(){if(AP)return AP.save('token-backup-'+today()+'.json',JSON.stringify(S));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='token-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 async function restore(el){if(wait()){el.value='';return say('Pehle internet chala kar baqi token online jane dein.')}let s;try{s=JSON.parse(await el.files[0].text())}catch(e){}el.value='';if(!valid(s))return say('Ye Token App ki backup file nahi hai.');
  if(!confirm('Is phone ka maujooda token hisaab backup wale se badal jayega. Theek hai?'))return;norm(s);if(change(c=>{for(const k in c)delete c[k];Object.assign(c,s);delete c.ok;delete c.cv;delete c.cs})){cart={};render();say('Backup wapas aa gaya.');sync()}}
 
 // ---- Printing ----
 function test(){out({n:88,at:Date.now(),i:[['Test Item','ADAD',2,150]]},1,false)}
-function out(t,cp,copy){S.set.pm==='sys'?sysPrint(t,cp,copy):rawPrint(t,cp,copy)}
+// ---- Printer of the Android app (token-android/). It puts window.GDPrinter in the page and calls gdPr() on every change.
+const AP=window.GDPrinter,PS={none:'Printer nahi chuna',off:'Printer band hai ya door hai',wait:'Printer se connect ho raha hai...',on:'Printer connected',perm:'Bluetooth ki ijazat nahi mili',bt:'Bluetooth band hai',no:'Is tablet mein Bluetooth nahi'};
+let PR=AP?JSON.parse(AP.info()):null;
+function gdPr(o){PR=o;ptT();if(o.job!==undefined&&!o.ok)say((o.job?o.job+' ki parchi nahi nikli. ':'Parchi nahi nikli. ')+(PS[o.s]&&o.s!=='on'?PS[o.s]+'. ':'')+(o.job?'Printer theek kar ke Dobara print dabayein.':''),10000);if(tab==='prn'&&ME)render()}
+function ptT(){const e=$('pt');e.hidden=!AP||!ME;if(!AP)return;e.className=PR.s==='on'?'':'w';e.textContent=PR.s==='on'?'Printer':PR.s==='wait'?'Printer...':'Printer band'}
+function vPrn(){const L=JSON.parse(AP.paired()).sort((a,b)=>b.p-a.p),s=S.set,o=(v,n)=>`<option value="${v}" ${v===s.w?'selected':''}>${n}</option>`,fix=PR.s==='perm'||PR.s==='bt';
+ return `<div class="card"><h2>Manage Printer</h2><div class="pst ${PR.s==='on'?'ok':''}"><b>${PS[PR.s]||''}</b>${PR.name?`<span>${esc(PR.name)}</span>`:''}</div>
+ ${fix?`<button class="go" onclick="AP.fix()">${PR.s==='bt'?'Bluetooth on karein':'Ijazat dein'}</button>`:PR.s==='off'?'<p class="mut">Printer on karein, app khud connect ho jayegi. Agar koi doosri app isi printer se judi ho to usay band karein.</p><button class="go" onclick="AP.connect()">Abhi connect karein</button>':PR.s==='on'?'<button class="go" onclick="test()">Test parchi nikalein</button>':''}</div>
+ ${fix||PR.s==='no'?'':`<div class="card"><h2>Printer chunein</h2>${L.map((d,k)=>`<div class="row"><span class="g"><b>${esc(d.name)}</b><br><span class="mut">${esc(d.addr)}</span></span>${d.addr===PR.addr?'<span class="tag">Chuna hua</span>':`<button class="b" onclick="prPick('${esc(d.addr)}')">Chunein</button>`}</div>`).join('')||'<p class="mut">Is tablet se abhi koi printer paired nahi.</p>'}
+ <p class="mut">Naya printer: usay on karein, neeche ka button dabayein, Bluetooth ki list mein printer dabayein (PIN aksar 0000 ya 1234), phir wapas aa kar yahan Chunein dabayein.</p><button class="b" onclick="AP.pair()">Naya printer pair karein</button></div>
+ <div class="card"><label for="pw">Kaghaz ki chaurai</label><select id="pw" onchange="opt('w',+this.value)">${o(58,'58 mm (chhota)')}${o(80,'80 mm (bara)')}</select></div>`}`}
+function prPick(a){const d=JSON.parse(AP.paired()).find(x=>x.addr===a);if(d)AP.choose(a,d.name)}
+const sys=()=>!AP&&S.set.pm==='sys';
+function out(t,cp,copy){sys()?sysPrint(t,cp,copy):rawPrint(t,cp,copy)}
 function wrap(s,w){const r=[];let l='';for(let a of s.split(' ')){while(a.length>w){if(l){r.push(l);l=''}r.push(a.slice(0,w));a=a.slice(w)}if(!l)l=a;else if((l+' '+a).length<=w)l+=' '+a;else{r.push(l);l=a}}if(l)r.push(l);return r}
 const row=(a,b,w)=>a.length+b.length<w?a+' '.repeat(w-a.length-b.length)+b:a+'\n'+' '.repeat(Math.max(0,w-b.length))+b;
 const stamp=t=>pk(today(new Date(t.at)))+' '+tm(t.at);
@@ -384,16 +400,16 @@ function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at
 function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n',{L,a}=sumLines(k);
  return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(k.slice(0,10))+'\n'+G+'!\x00'+(k.length>10?'SHIFT '+k.slice(11)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
   +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
-function prSum(){const k=vday;if(S.set.pm!=='sys')return send(sumEsc(k));const {L,a}=sumLines(k);
+function prSum(){const k=vday;if(!sys())return send(sumEsc(k),'Summary');const {L,a}=sumLines(k);
  $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i" style="font-size:16px;font-weight:400"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
-function rawPrint(t,cp,copy){send(escpos(t,cp,copy))}
+function rawPrint(t,cp,copy){send(escpos(t,cp,copy),t.n===88&&t.i[0][0]==='Test Item'?'Test':'Token '+t.n)}
 // RawBT exists only on Android. Not tested as "is Android", because Android tablets often present themselves as desktop Linux.
 const noBT=/iPhone|iPad|iPod|Macintosh|Windows/.test(navigator.userAgent);
-function send(x){if(noBT)return say('Parchi sirf dukaan ke Android tablet se nikalti hai.');location.href='intent:base64,'+btoa(x)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
+function send(x,job){if(AP)return AP.print(job||'',btoa(x));if(noBT)return say('Parchi sirf dukaan ke Android tablet se nikalti hai.');location.href='intent:base64,'+btoa(x)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
 
 addEventListener('storage',e=>{if(e.key===KEY||e.key===MK){if(e.key===MK)AT=null;S=read();ME=rdMe();render()}});
-setInterval(check,30000);setInterval(()=>{if(!document.hidden)sync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();check()}});addEventListener('online',()=>{sync();check()});addEventListener('offline',syT);
+setInterval(check,30000);setInterval(()=>{if(!document.hidden)sync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(AP)gdPr(JSON.parse(AP.info()));sync();check()}});addEventListener('online',()=>{sync();check()});addEventListener('offline',syT);
 fold();go('token');sync();check();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

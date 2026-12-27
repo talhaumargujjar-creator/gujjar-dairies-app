@@ -2,7 +2,8 @@
 
 Offline-first PWA for item pickup tokens. Static files, no build step, separate from the Hisaab app.
 - Data: `localStorage` key `gdt_v1` first, then online (below). Numbers restart at 1 with every shift. Start Shift (shop too) closes the running shift at that moment (the last token's time is shown separately) and opens the next; there is no separate end button. Shifts are keyed by their start date in `days`; tokens after midnight stay in the open shift. Single tokens older than 40 days are folded into shift totals.
-- Printing: ESC/POS through the RawBT Android app (`intent:` URL), or the system print dialog. Default paper 80 mm.
+- Android app: `gujjar-token.apk` (source in `token-android/`) shows this page and adds Menu, Manage Printer for direct Bluetooth printing.
+- Printing in a browser: ESC/POS through the RawBT Android app (`intent:` URL), or the system print dialog. Default paper 80 mm.
 - Bump the cache name in `sw.js` when any file changes.
 - Login: two roles from `token_role()`. `owner` is the Hisaab App owner account (email). `shop` is one shared counter login, a phone number or name with a password, set by the owner in Settings through the `token-shop` edge function (`supabase/functions/token-shop`); it maps to `<name>@shop.gujjar-dairies-token.vercel.app`, has no `members` row and so sees nothing of the Hisaab App. Setting it again replaces the account and signs every device out. Hisaab App staff have no access here. Shop sees Token, List and Sale Summary and can start shifts; Settings, Delete and reopening a shift are owner only, enforced by the server for tokens. Session in `gdt_me`.
 - Rates: `items[].h` links to a Hisaab app item; `token_rates()` gives today's counter rate at sign-in, on opening and every 10 minutes while online. The shop gets only items in `token_items`, which the owner's sign-in fills. Without internet the last rate stays. Unlinked items use a typed rate.

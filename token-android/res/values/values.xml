@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Gujjar Token</string>
+  <color name="ic_bg">#FFFFFF</color>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:statusBarColor">#1C2F78</item>
+    <item name="android:colorPrimaryDark">#1C2F78</item>
+    <item name="android:colorAccent">#2B49A8</item>
+  </style>
+</resources>
