@@ -804,3 +804,21 @@ revoke all on public.token_shifts, public.tokens from anon, authenticated;
 grant select, insert, update on public.token_shifts to authenticated;
 grant select, insert on public.tokens to authenticated;
 grant update (del, u) on public.tokens to authenticated;
+
+-- ---- Token App: the item list the owner edits, shared by all devices. data = {n name, u unit, r rate, c kind, p photo,
+-- h Hisaab App item id, m main item id}; the rate of a linked item still comes from token_rates(). Removed items stay, marked off.
+create table if not exists public.token_list (
+  id text primary key check (id ~ '^[a-z0-9]{1,30}$'),
+  data jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) < 200000),
+  ord int not null default 0,
+  off boolean not null default false,
+  u bigint not null, sa timestamptz not null default clock_timestamp(), by uuid
+);
+create index if not exists token_list_sa on public.token_list (sa, id);
+create trigger token_list_lww before insert or update on public.token_list for each row execute function public.lww();
+alter table public.token_list enable row level security;
+create policy token_list_select on public.token_list for select to authenticated using (public.token_role() is not null);
+create policy token_list_insert on public.token_list for insert to authenticated with check (public.is_owner());
+create policy token_list_update on public.token_list for update to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.token_list from anon, authenticated;
+grant select, insert, update on public.token_list to authenticated;

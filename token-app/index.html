@@ -116,7 +116,8 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=40; // days of single tokens kept before they are folded into day totals
-const DEF={v:1,lk:2,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a5',n:'Garam Doodh 100',u:'ADAD',r:100,c:'Milk',p:'img/garam.jpg',h:'',m:'a2'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],sy:1,q:{t:{},x:{},s:{}},sh:null,days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+const DEF={v:1,lk:2,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a5',n:'Garam Doodh 100',u:'ADAD',r:100,c:'Milk',p:'img/garam.jpg',h:'',m:'a2'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],sy:1,q:{t:{},x:{},s:{},i:{}},sh:null,days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+DEF.items.forEach((i,k)=>{i.o=k});
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
 let S=read(),tab='token',cat='',find='',edI=null,cart={},vday='',lastNo=null;
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
@@ -127,11 +128,18 @@ function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)|
  // Before shifts, a day ran midnight to midnight: tokens already made today become the open shift.
  if(s.sh===undefined){const d=s.days[today()];s.sh=null;if(d?.t?.length){s.sh={d:today()};d.at=d.t[0].at}}
  // The trial tokens from before online saving are dropped once, at the owner's request.
- if(!s.sy){s.days={};s.sh=null;s.sy=1}s.q={t:{},x:{},s:{},...s.q};
+ if(!s.sy){s.days={};s.sh=null;s.sy=1}s.q={t:{},x:{},s:{},i:{},...s.q};
+ s.items.forEach((i,k)=>{if(i.o===undefined)i.o=k});
  if(s.sh&&!s.days[s.sh.d]?.t)s.sh=null;
  s.set={...DEF.set,...s.set};return s}
 function okT(t){return !!t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&typeof x[2]==='number'&&typeof (x[3]||0)==='number'&&(x[5]===undefined||x[5]>0))}
-function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&(!s.sh||typeof s.sh.d==='string')&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(okT):!!d.sum&&typeof d.sum==='object'))}
+function okI(i){return !!i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u)}
+function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>okI(i))&&!!s.days&&typeof s.days==='object'&&!!s.set&&(!s.sh||typeof s.sh.d==='string')&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(okT):!!d.sum&&typeof d.sum==='object'))}
+// Item list (table token_list): only the owner changes it, v orders the changes, q.i sends them. o = place in the list.
+const IF=['n','u','r','c','p','h','m'];
+function touchI(s,i){i.v=Math.max(Date.now(),(i.v||0)+1);s.q.i[i.id]=1}
+// Still exactly as the app came? The rate of a linked item does not count, it comes from the Hisaab App.
+function asCame(i){const k=DEF.items.findIndex(x=>x.id===i.id),d=DEF.items[k];return !!d&&!i.off&&i.o===k&&IF.every(f=>(f==='r'&&i.h)||(i[f]||'')===(d[f]||''))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
 function p2(n){return String(n).padStart(2,'0')}
@@ -200,7 +208,7 @@ async function check1(f){if(!ME||!navigator.onLine||(!f&&Date.now()-ckT<6e5))ret
 // {id: shift}, q.x = deleted ones, q.s = changed shifts. Then rows newer than the cursors (S.cv, S.cs = server time) are
 // read, with one minute of overlap. A token never changes except for being deleted; for shifts the newest u wins.
 let syP=null,syMore=false,syE=0;
-const wait=()=>Object.keys(S.q.t).length+Object.keys(S.q.x).filter(k=>own()&&!S.q.t[k]).length+Object.keys(S.q.s).length;
+const wait=()=>Object.keys(S.q.t).length+Object.keys(S.q.x).filter(k=>own()&&!S.q.t[k]).length+Object.keys(S.q.s).length+(own()?Object.keys(S.q.i).length:0);
 function syT(){if(!ME)return;const n=wait(),e=$('sy');e.className=n||!navigator.onLine||syE?'w':'';e.textContent=!navigator.onLine?'Internet nahi'+(n?', '+n+' baqi':''):n?(syE?n+' online jana baqi':'Ja raha hai...'):syE?'Server se rabta nahi':'Online'}
 function sync(){if(!ME||!navigator.onLine)return syT();if(syP){syMore=true;return syP}
  syP=sync1().then(()=>{syE=0},x=>{syE=Date.now()}).finally(()=>{syP=null;if(!ME)return;if(tab==='token'&&!S.sh&&!S.ok)render();else syT();if(syMore){syMore=false;if(!syE)sync()}});syT();return syP}
@@ -214,19 +222,31 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
  const K=Object.keys(S.q.s);if(K.length){const u={};await post('token_shifts?on_conflict=id',K.map(id=>{const d=S.days[id];u[id]=d.u;return{id,start_at:d.at||0,end_at:d.end||null,del:!!d.x,u:d.u}}),'resolution=merge-duplicates,');
   if(!change(s=>{for(const k of K)if(s.days[k].u===u[k])delete s.q.s[k]}))throw Error('full')}
  for(let L;own()&&(L=Object.keys(S.q.x).filter(k=>!S.q.t[k]).slice(0,100)).length;){await post('tokens?id=in.('+L.join()+')',{del:true,u:Math.max(Date.now(),...L.map(id=>(find(id,S.q.x[id])?.at||0)+1))},'','PATCH');if(!change(s=>{for(const k of L)delete s.q.x[k]}))throw Error('full')}
+ for(let L;own()&&(L=Object.keys(S.q.i).slice(0,20)).length;){const u={},rows=L.map(id=>S.items.find(i=>i.id===id)).filter(Boolean).map(i=>{u[i.id]=i.v;return{id:i.id,data:Object.fromEntries(IF.map(f=>[f,i[f]??''])),ord:i.o,off:!!i.off,u:i.v}});
+  if(rows.length)await post('token_list?on_conflict=id',rows,'resolution=merge-duplicates,');if(!change(s=>{for(const id of L)if(u[id]===undefined||s.items.find(i=>i.id===id)?.v===u[id])delete s.q.i[id]}))throw Error('full')}
  const get=async(tb,cols,cv)=>{const all=[];let f=cv?'&sa=gte.'+encodeURIComponent(new Date(Date.parse(cv)-6e4).toISOString()):'';
   for(;;){const a=await(await go1(tb+'?select='+cols+',sa&order=sa,id&limit=1000'+f)).json();all.push(...a);if(a.length<1000)return all;const z=a[a.length-1];f='&or='+encodeURIComponent('(sa.gt."'+z.sa+'",and(sa.eq."'+z.sa+'",id.gt."'+z.id+'"))')}};
- const [ds,ts]=await Promise.all([get('token_shifts','id,start_at,end_at,del,u',S.cs),get('tokens','id,shift,n,at,i,del',S.cv)]);
+ const [is,ds,ts]=await Promise.all([get('token_list','id,data,ord,off,u',S.ci),get('token_shifts','id,start_at,end_at,del,u',S.cs),get('tokens','id,shift,n,at,i,del',S.cv)]);
  const kOk=k=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k),nd=ds.filter(r=>kOk(r.id)&&(S.days[r.id]?.u||0)<r.u),nt=ts.filter(r=>{const D=S.days[r.shift],t=D?.t?.find(t=>t.id===r.id);return kOk(r.shift)&&okT(r)&&!D?.sum&&(!t||(r.del&&t.s!==-1))});
- if(!ME||(S.ok&&!nd.length&&!nt.length))return;const was=cur();
+ const ni=is.map(r=>({...r.data,id:r.id,o:r.ord,off:r.off,u:r.data?.u,v:r.u})).filter(i=>okI(i)&&(S.items.find(x=>x.id===i.id)?.v||0)<i.v);
+ // The owner's first time with the shared list: what this device has and the server does not goes up.
+ const seed=own()&&!S.io;
+ if(!ME||(S.ok&&!nd.length&&!nt.length&&!ni.length&&!seed))return;const was=cur(),ih=items().map(i=>i.h).join();
  if(!change(s=>{const day=k=>s.days[k]||(s.days[k]={last:0,t:[]}),T=new Set();
   for(const r of nd){const D=day(r.id);if((D.u||0)>=r.u)continue;D.at=r.start_at;if(r.end_at)D.end=r.end_at;else delete D.end;if(r.del)D.x=1;else delete D.x;D.u=r.u;delete s.q.s[r.id]}
   for(const r of nt){const D=day(r.shift);if(!D.t)continue;const t=D.t.find(t=>t.id===r.id);if(!t)D.t.push({id:r.id,n:r.n,at:r.at,i:r.i,s:r.del||s.q.x[r.id]?-1:0});else if(r.del)t.s=-1;T.add(D)}
   for(const D of T)D.t.sort((a,b)=>a.at-b.at||a.n-b.n);
+  for(const n of ni){const i=s.items.find(x=>x.id===n.id);if((i?.v||0)>=n.v)continue;
+   // First meeting of an edited list with one that is still as the app came: the edited one stays.
+   if(seed&&i&&!i.v&&n.v===1&&!asCame(i))continue;
+   const rate=i&&i.h&&i.h===n.h?i.r:n.r;if(i){Object.assign(i,n,{r:rate});if(!n.off)delete i.off}else{if(!n.off)delete n.off;s.items.push(n)}delete s.q.i[n.id]}
+  if(seed){for(const i of s.items)if(!i.v){const c=asCame(i);if(!c&&!i.off&&s.items.some(x=>x!==i&&x.v&&!x.off&&x.n.toLowerCase()===i.n.toLowerCase()))i.off=1;if(c){i.v=1;s.q.i[i.id]=1}else touchI(s,i)}s.io=1}
+  if(ni.length)s.items.sort((a,b)=>a.o-b.o);if(is.length)s.ci=is[is.length-1].sa;
   if(ds.length)s.cs=ds[ds.length-1].sa;if(ts.length)s.cv=ts[ts.length-1].sa;s.ok=1;fixSh(s)}))throw Error('full');
+ if(seed)syMore=true;for(const id in cart)if(!items().some(i=>i.id===id))delete cart[id];if(items().map(i=>i.h).join()!==ih)pull(j.access_token).catch(()=>{});
  fold();if(!S.days[vday]||vday===was)vday=cur()||keys()[0]||'';
  // Redraw only what cannot disturb someone who is typing or choosing items.
- if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh)))render();else head()}
+ if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh||(ni.length&&!$('qd').open&&document.activeElement?.id!=='sq')))||(tab==='set'&&ni.length&&!edI&&!$('nn').value&&!document.activeElement?.closest?.('input,select')))render();else head()}
 function out1(t){setMe(null);AT=null;cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
 function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Shop: phone number ya naam. Owner: apni email.</p>
@@ -260,7 +280,7 @@ function render(){
  if(!ME){head();menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&tab==='set')tab='token';
  const P=TABS();head();
- $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">'+ic('ss')+'Start Shift</button>'+P.map(([k,n])=>`<button class="k${{token:0,list:3,hisaab:5,set:1,prn:2}[k]}" onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">'+ic('out')+'Logout</button>';
+ $('nav').innerHTML='<h2>Menu</h2>'+(canStart()?'<button class="ss" onclick="shStart()">'+ic('ss')+'Start Shift</button>':'')+P.map(([k,n])=>`<button class="k${{token:0,list:3,hisaab:5,set:1,prn:2}[k]}" onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">'+ic('out')+'Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet,prn:vPrn}[tab]()}
 // The Android app's back button: close what is open, then go to the token page; false = leave the app.
 function gdBack(){if($('qd').open){$('qd').close();return true}if(document.body.classList.contains('mo')){menu(false);return true}if(ME&&tab!=='token'){go('token');return true}return false}
@@ -272,7 +292,9 @@ const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</s
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
 // Starting a shift closes the running one at that moment. A running shift without tokens is simply replaced.
 const first=()=>!S.ok&&navigator.onLine&&!syE;
-function shStart(){if(first())return say('Online hisaab aa raha hai, zara ruk jayein.');const c=S.sh?S.days[cur()].t.length:0;
+// Owner's rule: only the counter starts a shift, that is the shop login in the Android app.
+function canStart(){return !!AP&&ME?.r==='shop'}
+function shStart(){if(!canStart())return;if(first())return say('Online hisaab aa raha hai, zara ruk jayein.');const c=S.sh?S.days[cur()].t.length:0;
  if(c&&!confirm('Shift '+shN(cur())+' ('+c+' token) band ho jayegi aur nayi shift shuru hogi. Agla token 1 hoga. Theek hai?'))return menu(false);
  if(!change(s=>{const o=s.sh&&s.days[s.sh.d];if(o){if(o.t.length)o.end=Date.now();else o.x=1;touch(s,s.sh.d)}
   // Never older than the newest shift, even if this device's clock is behind.
@@ -281,10 +303,10 @@ function shStart(){if(first())return say('Online hisaab aa raha hai, zara ruk ja
 // Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
 const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.length)&&k===keys().filter(x=>x!==cur())[0];
 function shOpen(k){if(!canBack(k)||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh){if(s.days[s.sh.d].t.length)return;s.days[s.sh.d].x=1;touch(s,s.sh.d)}delete s.days[k].end;touch(s,k);fixSh(s)});go('token');sync()}
-function vToken(){if(!S.sh&&first())return `<div class="card login hero"><h2>Online hisaab aa raha hai</h2><p>Zara ruk jayein, agar shift chal rahi hai to khud khul jayegi.</p></div>`;if(!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
+function vToken(){if(!S.sh&&first())return `<div class="card login hero"><h2>Online hisaab aa raha hai</h2><p>Zara ruk jayein, agar shift chal rahi hai to khud khul jayegi.</p></div>`;if(!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2>${canStart()?`<p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button>`:'<p>Shift dukaan ke tablet ki Android app se shuru hoti hai, Shop ke login se. Shuru hote hi yahan khud nazar aayegi.</p>'}</div>`;
  const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
  const lt=lastNo&&live(S.days[lastNo.d],lastNo.id);
- return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
+ return `${old&&canStart()?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
  <div class="grid" id="gr">${grid()}</div><p class="mut">Zyada ginti likhni ho to item ko dabaye rakhein.</p>
  ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
@@ -349,21 +371,21 @@ function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option 
  <label for="pw">Kaghaz ki chaurai</label><select id="pw" onchange="opt('w',+this.value)">${o(58,'58 mm (chhota)',s.w)}${o(80,'80 mm (bara)',s.w)}</select>
  <label for="cp">Har token ki kitni parchi</label><select id="cp" onchange="opt('cp',+this.value)">${o(1,'1 (sirf customer)',s.cp)}${o(2,'2 (customer aur dukaan)',s.cp)}</select>
  <label for="sn">Parchi par dukaan ka naam (khaali chhorein to nahi chhapega)</label><input id="sn" maxlength="30" value="${esc(s.shop)}" onchange="shopN(this)"><button class="go" onclick="test()">Test parchi nikalein</button></div>
- <div class="card"><h2>Backup</h2><p class="mut">Token online bhi save hote hain, is liye backup sirf ehtiyat ke liye hai. Items aur printer ki setting sirf isi phone/tablet mein hai.</p><button class="b" onclick="bk()">Backup file save karein</button><label for="rf">Backup wapas layein</label><input id="rf" type="file" accept=".json,application/json" onchange="restore(this)"></div>`}
+ <div class="card"><h2>Backup</h2><p class="mut">Token online bhi save hote hain, is liye backup sirf ehtiyat ke liye hai. Items bhi online hain. Printer ki setting sirf isi phone/tablet mein hai.</p><button class="b" onclick="bk()">Backup file save karein</button><label for="rf">Backup wapas layein</label><input id="rf" type="file" accept=".json,application/json" onchange="restore(this)"></div>`}
 const ascii=n=>/^[\x20-\x7e]+$/.test(n)&&!n.includes('|');
 function name(n,skip){n=(n||'').trim().replace(/\s+/g,' ').slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n.toLowerCase()===n.toLowerCase()&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
 // Photos are cropped to a small square so they fit in the device's storage.
 async function photo(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,240,240);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
 async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),h=$('nh').value,m=$('nm').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
  let p;if(f)try{p=await photo(f)}catch(e){return say('Ye tasveer nahi khuli, doosri chunein.')}
- if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h,m});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,h,m,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
-function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{s.items.find(x=>x.id===id).off=1});delete cart[id];if(edI===id)edI=null;render()}
-function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]]});render()}
+ if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h,m});if(p)i.p=p;touchI(s,i)}else{const i={id:'i'+Date.now().toString(36),n,r,u,c,h,m,p:p||'',o:Math.max(-1,...s.items.map(x=>x.o))+1};s.items.push(i);touchI(s,i)}})){sync();if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
+function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{const x=s.items.find(x=>x.id===id);x.off=1;touchI(s,x)});delete cart[id];if(edI===id)edI=null;render();sync()}
+function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]];s.items.forEach((i,k)=>{if(i.o!==k){i.o=k;touchI(s,i)}})});render();sync()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}
 function shopN(el){const n=el.value.trim();if(n&&!ascii(n)){el.value=S.set.shop;return say('Naam English huroof mein likhein.')}opt('shop',n);render()}
 function bk(){if(AP)return AP.save('token-backup-'+today()+'.json',JSON.stringify(S));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='token-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 async function restore(el){if(wait()){el.value='';return say('Pehle internet chala kar baqi token online jane dein.')}let s;try{s=JSON.parse(await el.files[0].text())}catch(e){}el.value='';if(!valid(s))return say('Ye Token App ki backup file nahi hai.');
- if(!confirm('Is phone ka maujooda token hisaab backup wale se badal jayega. Theek hai?'))return;norm(s);if(change(c=>{for(const k in c)delete c[k];Object.assign(c,s);delete c.ok;delete c.cv;delete c.cs})){cart={};render();say('Backup wapas aa gaya.');sync()}}
+ if(!confirm('Is phone ka maujooda token hisaab backup wale se badal jayega. Theek hai?'))return;norm(s);if(change(c=>{for(const k in c)delete c[k];Object.assign(c,s);for(const k of['ok','cv','cs','ci','io'])delete c[k]})){cart={};render();say('Backup wapas aa gaya.');sync()}}
 
 // ---- Printing ----
 function test(){out({n:88,at:Date.now(),i:[['Test Item','ADAD',2,150]]},1,false)}
