@@ -147,7 +147,7 @@ function today(d=new Date()){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p
 const pk=d=>d.split('-').reverse().join('/');
 // ---- Shifts: S.days keys are the date a shift started ('-2' for a second one that date). S.sh = {d: key} while one is open.
 // Every token until the shift is closed belongs to it, also after midnight.
-const cur=()=>S.sh?.d||'',ksort=(a,b)=>b.localeCompare(a,'en',{numeric:true}),keysOf=s=>Object.keys(s.days).filter(k=>!s.days[k].x||s.days[k].t?.length).sort(ksort),keys=()=>keysOf(S);
+const cur=()=>S.sh?.d||'',ksort=(a,b)=>b.localeCompare(a,'en',{numeric:true}),keysOf=s=>Object.keys(s.days).filter(k=>!s.days[k].x||s.days[k].t?.some(t=>t.s!==-1)).sort(ksort),keys=()=>keysOf(S);
 // Any device can start a shift, so the open one is always the newest that has no end. A day marked x was taken back.
 function fixSh(s){const k=keysOf(s)[0];s.sh=k&&s.days[k].t&&!s.days[k].end?{d:k}:null}
 // Mark a shift as changed: u orders the changes of different devices, q.s sends it.
@@ -298,7 +298,7 @@ function shStart(){if(!canStart())return;if(first())return say('Online hisaab aa
  if(c&&!confirm('Shift '+shN(cur())+' ('+c+' token) band ho jayegi aur nayi shift shuru hogi. Agla token 1 hoga. Theek hai?'))return menu(false);
  if(!change(s=>{const o=s.sh&&s.days[s.sh.d];if(o){if(o.t.length)o.end=Date.now();else o.x=1;touch(s,s.sh.d)}
   // Never older than the newest shift, even if this device's clock is behind.
-  const L=keysOf(s),t=[today(),(L[0]||'').slice(0,10)].sort().pop();let k=t,n=1;while(L.includes(k))k=t+'-'+(++n);s.days[k]={last:0,t:[],at:Date.now(),u:s.days[k]?.u};touch(s,k);fixSh(s)}))return;
+  const L=keysOf(s),t=[today(),(L[0]||'').slice(0,10)].sort().pop();let k=t,n=1;while(L.includes(k)||s.days[k]?.t?.length)k=t+'-'+(++n);s.days[k]={last:0,t:[],at:Date.now(),u:s.days[k]?.u};touch(s,k);fixSh(s)}))return;
  cart={};lastNo=null;go('token');say('Nayi shift '+shN(cur())+' shuru ho gayi.');sync()}
 // Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
 const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.length)&&k===keys().filter(x=>x!==cur())[0];
