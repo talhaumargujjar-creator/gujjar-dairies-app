@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gujjar Dairies Token App</title>
 <meta name="theme-color" content="#1d3174"><meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo-192.png"><link rel="apple-touch-icon" href="logo-192.png">
 <style>
 :root{--bg:#f1f4fa;--ink:#141c2e;--mut:#5a6478;--card:#fff;--line:#dbe1ee;--field:#f7f9fd;--blue:#2e4791;--bink:#2e4791;--soft:#e7ecf8;--red:#b3261e;--redbg:#fdeceb;--grn:#17734a;--grnbg:#e5f4ec}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1424;--ink:#e8ecf6;--mut:#99a3ba;--card:#171f33;--line:#2a3550;--field:#111829;--bink:#a3b6f0;--soft:#222d4a;--red:#ff9a90;--redbg:#3b1f1d;--grn:#71d6a3;--grnbg:#16322a}}
@@ -91,7 +91,7 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
 .tot{background:var(--soft);border-radius:14px;padding:12px;margin-top:8px;border:0}
 .tkn{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center}.off .tkn{background:var(--redbg)}
 .hero{text-align:center}.hero svg{width:72px;height:72px;color:var(--d1)}.hero .go{background:var(--go)}
-.login h2{font-size:22px}
+.login h2{font-size:22px}.lg{display:block;width:104px;height:44px;margin-bottom:3px}.brand{text-align:center;margin:4px 0 14px}.brand img{display:block;margin:0 auto 8px;max-width:100%;height:auto}.brand span{display:inline-block;background:var(--hot);color:#fff;font-weight:800;font-size:24px;letter-spacing:2px;padding:4px 26px;border-radius:8px}
 @media(max-width:480px){header{padding-left:12px;padding-right:12px;gap:10px}header b{font-size:17px}header small{font-size:14px;line-height:1.25;display:block}.next{padding:5px 14px}.next small{font-size:12px}.grid{grid-template-columns:1fr 1fr;gap:12px}#mb{padding:6px 10px}}
 @media(max-width:480px){.acts.ed{flex-direction:row;width:100%}.acts.ed .b:not(:first-child){flex:1}}
 @media(max-width:350px){.bar{gap:8px;padding-left:10px;padding-right:10px}.bar b{font-size:18px}.bar .b.red{padding:6px 8px}.bar .go{font-size:20px}#mb{font-size:0;gap:0}}
@@ -107,7 +107,7 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
-<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><div class="t"><b id="shop"></b><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
+<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><div class="t"><img class="lg" src="img/logo.png" width="104" height="44" alt="Gujjar Dairies"><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
 <div id="ov" onclick="menu(false)"></div><nav id="nav" aria-label="Menu"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <dialog id="qd" aria-labelledby="ql"><form onsubmit="qSave(event)"><h2 id="ql"></h2><input id="qn" autocomplete="off" enterkeyhint="done" aria-labelledby="ql"><p class="err" id="qe" role="alert"></p><div class="two"><button type="button" class="b" onclick="$('qd').close()">Wapas</button><button class="go">Save</button></div></form></dialog>
@@ -179,7 +179,7 @@ async function check1(f){if(!ME||!navigator.onLine||(!f&&Date.now()-ckT<6e5))ret
  }catch(x){const m=rdMe();if(x.no&&m&&m.rt===rt)out1('Dobara login karein.')}}
 function out1(t){setMe(null);cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
-function vLogin(){return `<form class="card login" onsubmit="login(event)"><h2>Token App Login</h2><p class="mut">Wahi email aur password jo Hisaab App mein hai.</p>
+function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Wahi email aur password jo Hisaab App mein hai.</p>
  <label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
  <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Naya account ya password bhool gaye? Ye Hisaab App ke login page se hota hai.</p></form>`}
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
@@ -203,7 +203,7 @@ function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=tod
 // A deleted token stays in the list, so look tokens up with live(), never by number alone.
 const nextN=D=>D.t.reduce((a,t)=>t.s===-1?a:Math.max(a,t.n),0)+1,live=(D,n)=>D?.t?.find(t=>t.n===n&&t.s!==-1);
 function render(){
- $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';
+ $('day').textContent=pk(today());$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';
  $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&tab==='set')tab='token';
