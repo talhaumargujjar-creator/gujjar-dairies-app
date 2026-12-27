@@ -750,3 +750,38 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.token_rates() from public, anon;
 grant execute on function public.token_rates() to authenticated;
+
+-- ---- Token App: tokens and shifts, shared by all devices. Not linked to the Hisaab App's stock or sale.
+-- id = start date ('-2' for a second shift that date). del = started by mistake and taken back.
+create table if not exists public.token_shifts (
+  id text primary key check (id ~ '^\d{4}-\d\d-\d\d(-\d+)?$'),
+  start_at bigint not null, end_at bigint,
+  del boolean not null default false,
+  u bigint not null, sa timestamptz not null default clock_timestamp(), by uuid
+);
+-- i = lines [name, unit, qty, rate, (main item 'name|unit', main rate)]; at = time printed (ms). Deleted tokens stay, marked del.
+create table if not exists public.tokens (
+  id text primary key check (id ~ '^[a-z0-9]{8,30}$'),
+  shift text not null check (shift ~ '^\d{4}-\d\d-\d\d(-\d+)?$'),
+  n int not null check (n > 0), at bigint not null,
+  i jsonb not null check (jsonb_typeof(i) = 'array'),
+  del boolean not null default false,
+  u bigint not null, sa timestamptz not null default clock_timestamp(), by uuid
+);
+create index if not exists token_shifts_sa on public.token_shifts (sa, id);
+create index if not exists tokens_sa on public.tokens (sa, id);
+create trigger token_shifts_lww before insert or update on public.token_shifts for each row execute function public.lww();
+create trigger tokens_lww before insert or update on public.tokens for each row execute function public.lww();
+alter table public.token_shifts enable row level security;
+alter table public.tokens enable row level security;
+-- Owner and staff add tokens and run shifts; only the owner may mark a token deleted. Nobody can remove a row.
+create policy token_shifts_select on public.token_shifts for select to authenticated using (public.is_member());
+create policy token_shifts_insert on public.token_shifts for insert to authenticated with check (public.is_member());
+create policy token_shifts_update on public.token_shifts for update to authenticated using (public.is_member()) with check (public.is_member());
+create policy tokens_select on public.tokens for select to authenticated using (public.is_member());
+create policy tokens_insert on public.tokens for insert to authenticated with check (public.is_member() and not del);
+create policy tokens_update on public.tokens for update to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.token_shifts, public.tokens from anon, authenticated;
+grant select, insert, update on public.token_shifts to authenticated;
+grant select, insert on public.tokens to authenticated;
+grant update (del, u) on public.tokens to authenticated;
