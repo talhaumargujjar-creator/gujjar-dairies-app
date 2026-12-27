@@ -406,13 +406,15 @@ function out(t,cp,copy){sys()?sysPrint(t,cp,copy):rawPrint(t,cp,copy)}
 function wrap(s,w){const r=[];let l='';for(let a of s.split(' ')){while(a.length>w){if(l){r.push(l);l=''}r.push(a.slice(0,w));a=a.slice(w)}if(!l)l=a;else if((l+' '+a).length<=w)l+=' '+a;else{r.push(l);l=a}}if(l)r.push(l);return r}
 const row=(a,b,w)=>a.length+b.length<w?a+' '.repeat(w-a.length-b.length)+b:a+'\n'+' '.repeat(Math.max(0,w-b.length))+b;
 const stamp=t=>pk(today(new Date(t.at)))+' '+tm(t.at);
+// Blank lines before the cut, so that a slip torn by hand in the wrong place never loses its total.
+const TAIL='\n\n\n';
 function escpos(t,cp,copy){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n';let o='';
  const big=s=>{const k=s.length*3<=W?2:s.length*2<=W?1:0;return G+'!'+String.fromCharCode(k*17)+s+'\n'+G+'!\x00'};
  for(let c=1;c<=cp;c++){o+=E+'@'+E+'a\x01'+(S.set.shop?E+'E\x01'+wrap(S.set.shop,W).join('\n')+'\n'+E+'E\x00':'')+(c>1?'DUKAAN KI PARCHI\n':'')+(copy?'** DOBARA PRINT **\n':'')
   +big('Token: '+t.n)+hr+'Date: '+stamp(t)+'\n'+hr+'ORDERED ITEMS\n'+hr+E+'a\x00'+E+'E\x01';
   // Double width and height, bold; a rate line too long for that prints narrow but still on one line.
   for(const x of t.i){const a=(x[3]||0)+' x '+qt(x),b=rs(la(x)),k=a.length+b.length<W/2;o+=G+'!\x11'+wrap(x[0],W/2).join('\n')+'\n'+(k?'':G+'!\x01')+row(a,b,k?W/2:W)+'\n'}
-  o+=G+'!\x00'+E+'E\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
+  o+=G+'!\x00'+E+'E\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?TAIL+G+'V\x42\x00':'\n\n\n\n')}
  return o}
 const canc=k=>(S.days[k]?.t||[]).filter(t=>t.s===-1).length;
 function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at):'-'],...(lastAt(k)?[['Aakhri token',dt(lastAt(k))]]:[]),['Khatam',d.end?dt(d.end):'Chal rahi hai'],0];
@@ -421,7 +423,7 @@ function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at
  L.push(0,['Kul token',String(r.c)]);if(canc(k))L.push(['Delete token',String(canc(k))]);return{L,a:r.a}}
 function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n',{L,a}=sumLines(k);
  return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(k.slice(0,10))+'\n'+G+'!\x00'+(k.length>10?'SHIFT '+k.slice(11)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
-  +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
+  +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?TAIL+G+'V\x42\x00':'\n\n\n\n')}
 function prSum(){const k=vday;if(!sys())return send(sumEsc(k),'Summary');const {L,a}=sumLines(k);
  $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i" style="font-size:16px;font-weight:400"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
 function rawPrint(t,cp,copy){send(escpos(t,cp,copy),t.n===88&&t.i[0][0]==='Test Item'?'Test':'Token '+t.n)}
