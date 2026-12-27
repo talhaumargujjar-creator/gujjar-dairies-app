@@ -34,6 +34,7 @@ nav button[aria-current]{background:var(--soft);color:var(--bink)}nav .ss{backgr
 .it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.it img{pointer-events:none}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(400px,92vw)}dialog::backdrop{background:rgba(10,16,32,.55)}
 dialog #qn{font-size:34px;font-weight:800;text-align:center;min-height:72px}dialog .two{display:flex;gap:10px;margin-top:12px}dialog .two>*{flex:1;margin:0;min-height:60px}
+.acts{display:flex;gap:8px;margin-left:auto}@media(max-width:480px){.acts{flex-direction:column}.row>.no{min-width:44px}}
 .it.plus{border-style:dashed;color:var(--mut);justify-content:center}.it.on{border-color:var(--bink);background:var(--soft)}
 .cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cats .b.on{background:#2e4791;color:#fff;border-color:#2e4791}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:4;display:flex;align-items:center;gap:14px}
@@ -218,7 +219,7 @@ const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onch
 function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
  return `${pickS()}
  <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
- ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))st(${t.n},-1)">Delete</button>`:''}`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
+ ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<span class="acts"><button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))st(${t.n},-1)">Delete</button>`:''}</span>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
