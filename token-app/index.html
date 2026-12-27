@@ -2,7 +2,7 @@
 <html lang="ur-Latn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gujjar Dairies Token App</title>
-<meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d3174"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f1f4fa;--ink:#141c2e;--mut:#5a6478;--card:#fff;--line:#dbe1ee;--field:#f7f9fd;--blue:#2e4791;--bink:#2e4791;--soft:#e7ecf8;--red:#b3261e;--redbg:#fdeceb;--grn:#17734a;--grnbg:#e5f4ec}
@@ -23,7 +23,7 @@ nav{position:fixed;inset:0 auto 0 0;width:min(300px,82vw);background:var(--card)
 nav h2{padding:8px 14px}nav button{min-height:58px;padding:8px 14px;border:0;border-radius:12px;background:none;text-align:left;font-size:19px;font-weight:600}
 nav button[aria-current]{background:var(--soft);color:var(--bink)}nav .ss{background:#17734a;color:#fff;text-align:center;font-size:20px;font-weight:700;min-height:64px;margin-bottom:8px}nav .out{margin-top:auto;color:var(--red)}
 #ov{position:fixed;inset:0;background:rgba(10,16,32,.5);z-index:7;display:none}.mo #ov{display:block}
-#mb{min-height:50px;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}#mb span{font-size:24px;line-height:1}
+#mb{min-height:50px;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){nav{transition:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
 .it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;min-height:186px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 8px;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
@@ -62,6 +62,40 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 .last{background:var(--grnbg);border-color:var(--grn);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.last .g{flex:1;min-width:140px}
 #msg{position:fixed;left:14px;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;z-index:9;font-weight:600}
 #msg:empty{display:none}#prt{display:none}
+/* Look: navy, red and white from the shop's lassi cup, and the ticket shape from the app icon. */
+:root{--navy:#1d3174;--navy2:#2c49a8;--on:#fff;--on2:#c9d4f5;--go:#128a50;--hot:#c71c2b;--sh:0 2px 10px rgba(29,49,116,.10);--h0:#cfe0ff;--h1:#ffe2a8;--h2:#ffd0b5;--h3:#ffcfdc;--h4:#ffd79a;--h5:#c4ecd7;--d0:#2c49a8;--d1:#a86a00;--d2:#c2501a;--d3:#c0305c;--d4:#b45f00;--d5:#128a50}
+@media(prefers-color-scheme:dark){:root{--navy:#182a66;--navy2:#26408f;--sh:none;--h0:#263a70;--h1:#5a4417;--h2:#5e3621;--h3:#5a2838;--h4:#5f4216;--h5:#1d4a35;--d0:#a3b6f0;--d1:#f0bf5a;--d2:#f5a27a;--d3:#f59ab4;--d4:#f2b45c;--d5:#71d6a3}}
+.k0{--h:var(--h0);--d:var(--d0)}.k1{--h:var(--h1);--d:var(--d1)}.k2{--h:var(--h2);--d:var(--d2)}.k3{--h:var(--h3);--d:var(--d3)}.k4{--h:var(--h4);--d:var(--d4)}.k5{--h:var(--h5);--d:var(--d5)}
+header{background:linear-gradient(100deg,var(--navy),var(--navy2));color:var(--on);border:0;border-bottom:4px solid var(--hot)}
+header b{font-size:20px;font-weight:800;letter-spacing:.3px}header small{color:var(--on2)}
+#mb{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:var(--on)}header button:focus-visible,.bar button:focus-visible{outline-color:#fff}
+.next{background:#fff;padding:6px 20px;text-align:center;border-radius:8px;-webkit-mask:radial-gradient(circle 8px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 8px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.next small{color:#4a5470;font-size:13px;font-weight:600;display:block;line-height:1.2}.next strong{color:var(--hot);font-size:30px;font-weight:800}
+nav{padding-top:0;border:0}nav h2{margin:0 -12px 8px calc(-12px - env(safe-area-inset-left));padding:calc(18px + env(safe-area-inset-top)) 24px 16px;background:linear-gradient(100deg,var(--navy),var(--navy2));color:var(--on);border-bottom:4px solid var(--hot);font-size:20px}
+nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26px;flex:none;color:var(--d)}nav .ss{background:var(--go);justify-content:center;box-shadow:var(--sh)}nav .ss svg,nav .out svg{color:inherit}
+.card{border-radius:18px;box-shadow:var(--sh);border-color:transparent}.b{border-radius:12px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:14px}
+.it{padding:0 0 12px;border:3px solid transparent;border-radius:20px;box-shadow:var(--sh);overflow:hidden;gap:6px;min-height:212px}
+.it .top{width:100%;display:grid;place-items:center;padding:12px 0;background:var(--h)}.it img,.it .ph{width:108px;height:108px;border:4px solid #fff;background:#fff;color:var(--navy)}
+.it .rs{background:var(--h);color:var(--ink);border-radius:20px;padding:3px 14px;font-weight:800}.it>span:not(.top):not(.rs){padding:0 8px}
+.it.on{border-color:var(--go);background:var(--card)}.it:active{transform:scale(.97)}
+.it.plus{border:2px dashed var(--mut);background:none;box-shadow:none;padding:12px}
+.cell i{background:var(--hot);border:3px solid var(--card);height:46px;min-width:46px;line-height:40px;border-radius:23px}.cell .mn{color:var(--ink);box-shadow:var(--sh)}
+.cats .b{border-radius:24px;padding:6px 20px;background:var(--card)}.cats .b.on{background:var(--navy2);border-color:var(--navy2)}
+#sq{background:var(--card);border-radius:24px;padding-left:20px}
+.bar{background:var(--navy);color:var(--on);border:0}.bar .go{background:var(--go);font-size:24px;font-weight:800}.bar .go:disabled{background:rgba(255,255,255,.16);color:var(--on2)}.bar .b.red{background:#fff;color:#b3261e;border:0;min-height:56px}
+.go{background:var(--navy2)}
+.last{border-color:var(--grn)}
+.tiles{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:10px 0 6px}.tiles p{margin:0;padding:12px 14px;border-radius:14px;color:#fff;background:var(--navy2)}.tiles p+p{background:#0f7a46}.tiles b{display:block;font-size:clamp(24px,6.5vw,32px);line-height:1.2}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--d);flex:none}
+.tot{background:var(--soft);border-radius:14px;padding:12px;margin-top:8px;border:0}
+.tkn{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center}.off .tkn{background:var(--redbg)}
+.hero{text-align:center}.hero svg{width:72px;height:72px;color:var(--d1)}.hero .go{background:var(--go)}
+.login h2{font-size:22px}
+@media(max-width:480px){header{padding-left:12px;padding-right:12px;gap:10px}header b{font-size:17px}header small{font-size:14px;line-height:1.25;display:block}.next{padding:5px 14px}.next small{font-size:12px}.grid{grid-template-columns:1fr 1fr;gap:12px}#mb{padding:6px 10px}}
+@media(max-width:480px){.acts.ed{flex-direction:row;width:100%}.acts.ed .b:not(:first-child){flex:1}}
+@media(max-width:350px){.bar{gap:8px;padding-left:10px;padding-right:10px}.bar b{font-size:18px}.bar .b.red{padding:6px 8px}.bar .go{font-size:20px}#mb{font-size:0;gap:0}}
+@media(prefers-reduced-motion:reduce){.it:active{transform:none}}
 @media print{
  @page{margin:0}
  body{background:#fff}header,main,nav,#msg{display:none!important}
@@ -73,7 +107,7 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
-<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><span aria-hidden="true">☰</span>Menu</button><div class="t"><b id="shop"></b><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
+<header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><div class="t"><b id="shop"></b><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
 <div id="ov" onclick="menu(false)"></div><nav id="nav" aria-label="Menu"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <dialog id="qd" aria-labelledby="ql"><form onsubmit="qSave(event)"><h2 id="ql"></h2><input id="qn" autocomplete="off" enterkeyhint="done" aria-labelledby="ql"><p class="err" id="qe" role="alert"></p><div class="two"><button type="button" class="b" onclick="$('qd').close()">Wapas</button><button class="go">Save</button></div></form></dialog>
@@ -154,6 +188,10 @@ let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=
 const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
 const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>'Rs.'+(Math.round(n*100)/100).toLocaleString('en-PK');
 const items=()=>S.items.filter(i=>!i.off);
+// Each item keeps one of six colours, by its place in the list.
+const hue=n=>{const k=S.items.findIndex(i=>i.n===n);return 'k'+(k<0?0:k%6)};
+const IC={ss:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',token:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',hisaab:'<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',set:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',sun:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 // m: per main item, q and a = count and money of its small servings, f = money / main rate. Rounded once per day (cnv).
 function sum(d){if(!d)return{c:0,s:{},a:0,m:{},p:{}};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0,m:d.m||{},p:d.p||{}};const s={},m={},p={};let c=0,a=0;
  for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100;p[k]=(p[k]||0)+la(x);if(x[5]){const o=m[x[4]]||(m[x[4]]={q:0,a:0,f:0});o.q+=x[2];o.a+=la(x);o.f+=la(x)/x[5]}}}return{c,s,a,m,p}}
@@ -167,7 +205,7 @@ function render(){
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&tab==='set')tab='token';
  const P=[['token','Token'],['list','List'],['hisaab','Sale Summary'],...(own()?[['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');
- $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">Start Shift</button>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
+ $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">'+ic('ss')+'Start Shift</button>'+P.map(([k,n],j)=>`<button class="k${[0,3,5,1][j]}" onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">'+ic('out')+'Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
@@ -184,7 +222,7 @@ function shStart(){const c=S.sh?S.days[cur()].t.length:0;
 // Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
 const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.length)&&k===keys().filter(x=>x!==cur())[0];
 function shOpen(k){if(!canBack(k)||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh){if(s.days[s.sh.d].t.length)return;delete s.days[s.sh.d]}delete s.days[k].end;s.sh={d:k}});go('token')}
-function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
+function vToken(){if(!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
  const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
  const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
  return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
@@ -194,7 +232,7 @@ function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h
  ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}<br><b>${rs(ta(lt))}</b></span><button class="b" onclick="again('${lastNo.d}',${lt.n})">Dobara print</button></div>`:''}
  <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">Token</button></div>`}
 function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c===cat)&&i.n.toLowerCase().includes(f));
- return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" data-id="${i.id}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
+ return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${hue(i.n)} ${q?'on':''}" data-id="${i.id}" onclick="add('${i.id}')"><span class="top">${pic(i)}</span><span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
 // Press and hold an item to type its quantity. The click that follows the hold must not add one more.
 let hold=null,held=false,qid=null;
@@ -218,17 +256,17 @@ function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
 function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
  return `${pickS()}
- <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
+ <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no tkn">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
  ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<span class="acts"><button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))st(${t.n},-1)">Delete</button>`:''}</span>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
-function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
+function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><div class="tiles"><p>Kul token <b>${r.c}</b></p><p>Kul raqam <b>${rs(r.a)}</b></p></div>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row ${hue(n)}"><span class="dot"></span><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row tot"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
  if(!S.days[vday])return pickS();const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
  return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Delete kiye hue token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
 function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
- return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
+ return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><span class="acts ed"><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></span></div>`).join('')}
  <p class="mut" id="ra">${raT()}</p><button class="b" onclick="rateNow()">Abhi rate layein</button></div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
  <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?.h||'')}</select>
  <label for="nr">Rate (Rs.)</label><input id="nr" ${e?.h?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
