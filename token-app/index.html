@@ -160,8 +160,8 @@ function render(){
  $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=S.sh?S.days[cur()].last+1:'-';
  $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
- if(!own()&&(tab==='hisaab'||tab==='set'))tab='token';
- const P=[['token','Token'],['list','List'],...(own()?[['hisaab','Sale Summary'],['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');
+ if(!own()&&tab==='set')tab='token';
+ const P=[['token','Token'],['list','List'],['hisaab','Sale Summary'],...(own()?[['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');
  $('nav').innerHTML='<h2>Menu</h2><button class="ss" onclick="shStart()">Start Shift</button>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
