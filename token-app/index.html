@@ -153,19 +153,23 @@ const $=id=>document.getElementById(id);
 // After one sign-in the tablet keeps working offline; the role is checked again whenever there is internet.
 const SB='https://bpzlvcmbpyvcdzzzfsjr.supabase.co',SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwemx2Y21icHl2Y2R6enpmc2pyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2OTU4MDEsImV4cCI6MjEwODI3MTgwMX0.RhN86kL1oTBs5FS9eFWV6nT1hsTFK8PFQTsQTHzDNrc',MK='gdt_me';
 let ME=rdMe();
-function rdMe(){try{const m=JSON.parse(localStorage.getItem(MK));if(m&&typeof m.e==='string'&&['owner','staff'].includes(m.r)&&m.rt)return m}catch(e){}return null}
+function rdMe(){try{const m=JSON.parse(localStorage.getItem(MK));if(m&&typeof m.e==='string'&&['owner','shop'].includes(m.r)&&m.rt)return m}catch(e){}return null}
 const own=()=>ME?.r==='owner';
 function setMe(m){ME=m;m?localStorage.setItem(MK,JSON.stringify(m)):localStorage.removeItem(MK)}
 const ft=(u,o,ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
 async function auth(g,b){const q=await ft(SB+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await q.json().catch(()=>({}));
  if(!q.ok)throw Object.assign(Error(j.error_code||j.msg||'server'),{st:q.status,no:q.status===400||q.status===401||q.status===403});return j}
-async function roleOf(j){const q=await ft(SB+'/rest/v1/members?select=role&user_id=eq.'+encodeURIComponent(j.user.id),{headers:{apikey:SK,Authorization:'Bearer '+j.access_token}});if(!q.ok)throw Error('server');return (await q.json())[0]?.role||'pending'}
+// 'owner' (same account as the Hisaab App), 'shop' (the counter's shared login) or null.
+async function roleOf(j){const q=await ft(SB+'/rest/v1/rpc/token_role',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+j.access_token,'Content-Type':'application/json'},body:'{}'});if(!q.ok)throw Error('server');return q.json()}
+// The shop signs in with a phone number or a name. 0300..., +92300... and spaces all mean the same number.
+function shopId(v){v=v.trim().toLowerCase().replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);const d=v.replace(/[\s()+-]/g,'');return /^\d+$/.test(d)?d.replace(/^(0092|92)(?=3\d{9}$)/,'0'):v.replace(/\s+/g,'')}
+const mailOf=v=>v.includes('@')?v.trim().toLowerCase():shopId(v)+'@shop.gujjar-dairies-token.vercel.app';
 async function login(ev){ev.preventDefault();const b=$('lb'),er=t=>{$('le').textContent=t;b.disabled=false;b.textContent='Login karein'};b.disabled=true;b.textContent='Ruk jayein...';$('le').textContent='';
- try{const e=$('em').value.trim().toLowerCase(),j=await auth('password',{email:e,password:$('pw1').value}),r=await roleOf(j);
-  if(r==='owner'||r==='staff'){setMe({e,r,rt:j.refresh_token});keep(j);ckT=Date.now();go('token');sync();pull(j.access_token).catch(()=>{ckT=0})}
-  else er(r==='pending'?'Aap ke account ko owner ki manzoori chahiye (Hisaab App, Account, Staff).':'Is account ko Token App ki ijazat nahi.')
- }catch(x){er(x.no?(x.message==='email_not_confirmed'?'Pehle apni email par aaya hua link dabayein.':'Email ya password ghalat hai.'):x.st===429?'Bohat dafa koshish hui. Thori der baad karein.':navigator.onLine?'Server se jawab nahi aaya, dobara karein.':'Pehli dafa login ke liye internet chahiye.')}}
-// Rates come from the Hisaab app (item.h = its item id) through token_rates(). Staff get only the items listed in token_items.
+ try{const e=mailOf($('em').value),j=await auth('password',{email:e,password:$('pw1').value}),r=await roleOf(j);
+  if(r==='owner'||r==='shop'){setMe({e,r,rt:j.refresh_token});keep(j);ckT=Date.now();go('token');sync();pull(j.access_token).catch(()=>{ckT=0})}
+  else er('Is account ko Token App ki ijazat nahi. Shop wala login istemal karein.')
+ }catch(x){er(x.no?(x.message==='email_not_confirmed'?'Pehle apni email par aaya hua link dabayein.':'Naam/number ya password ghalat hai.'):x.st===429?'Bohat dafa koshish hui. Thori der baad karein.':navigator.onLine?'Server se jawab nahi aaya, dobara karein.':'Pehli dafa login ke liye internet chahiye.')}}
+// Rates come from the Hisaab app (item.h = its item id) through token_rates(). The shop gets only the items listed in token_items.
 let HL=[];
 async function pull(t){const H={apikey:SK,Authorization:'Bearer '+t,'Content-Type':'application/json'},ids=[...new Set(items().map(i=>i.h).filter(Boolean))];
  if(own()&&ids.length)await ft(SB+'/rest/v1/token_items?on_conflict=item_id',{method:'POST',headers:{...H,Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(ids.map(item_id=>({item_id})))});
@@ -189,7 +193,7 @@ let ckT=0,ckP=null;
 function check(f){return ckP||(ckP=check1(f===1).finally(()=>{ckP=null}))}
 async function check1(f){if(!ME||!navigator.onLine||(!f&&Date.now()-ckT<6e5))return;ckT=Date.now();
  try{const j=await tok(1),r=await roleOf(j);if(!ME)return;
-  if(r!=='owner'&&r!=='staff')out1('Is account ki ijazat khatam ho gayi hai.');else{if(r!==ME.r){setMe({...ME,r});go('token')}await pull(j.access_token)}
+  if(r!=='owner'&&r!=='shop')out1('Is account ki ijazat khatam ho gayi hai.');else{if(r!==ME.r){setMe({...ME,r});go('token')}await pull(j.access_token)}
  }catch(x){}}
 // ---- Online saving. Every token and shift is first saved on the device and put in S.q, then sent; q.t = new tokens
 // {id: shift}, q.x = deleted ones, q.s = changed shifts. Then rows newer than the cursors (S.cv, S.cs = server time) are
@@ -224,9 +228,9 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
  if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh)))render();else head()}
 function out1(t){setMe(null);AT=null;cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
-function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Wahi email aur password jo Hisaab App mein hai.</p>
- <label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
- <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Naya account ya password bhool gaye? Ye Hisaab App ke login page se hota hai.</p></form>`}
+function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Shop: phone number ya naam. Owner: apni email.</p>
+ <label for="em">Phone number, naam ya email</label><input id="em" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
+ <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Shop ka password bhool gaye? Owner apne login se Settings mein naya bana sakta hai.</p></form>`}
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
 // A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
 // A smaller serving (item.m = its main item, e.g. Garam Doodh 100) adds [main 'name|unit', main item's rate].
@@ -259,7 +263,7 @@ function render(){
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';render();scrollTo(0,0)}
+function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';render();scrollTo(0,0);if(t==='set'&&own())slGet()}
 
 const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
@@ -317,8 +321,19 @@ function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><div class="til
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
  return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Delete kiye hue token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
+// undefined = not known yet, '' = none made.
+let SL;
+const slT=()=>SL?'Abhi ka login: <b>'+esc(SL)+'</b>':SL===''?'Abhi shop ka login nahi bana.':'';
+async function slGet(){try{const j=await tok(),q=await ft(SB+'/rest/v1/token_shop?select=login',{headers:{apikey:SK,Authorization:'Bearer '+j.access_token}});if(!q.ok)return;SL=(await q.json())[0]?.login||'';if($('sl'))$('sl').innerHTML=slT()}catch(x){}}
+async function shopSave(ev){ev.preventDefault();const id=shopId($('s1').value),password=$('s2').value,b=$('s3');if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(id))return say('Phone number ya English naam likhein, kam se kam 3 huroof.');
+ if(!navigator.onLine)return say('Is ke liye internet chahiye.');if(SL&&!confirm('Purana shop login ('+SL+') band ho jayega aur tablet par dobara login karna hoga. Theek hai?'))return;b.disabled=true;let t='Nahi hua, dobara karein.';
+ try{const j=await tok(),q=await ft(SB+'/functions/v1/token-shop',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+j.access_token,'Content-Type':'application/json'},body:JSON.stringify({login:id,password})},30000);
+  if(q.ok){SL=id;t='Shop ka login ban gaya: '+id;if($('s1')){$('s1').value=$('s2').value='';$('sl').innerHTML=slT()}}else{const e=(await q.json().catch(()=>({}))).error;if(e==='taken')t='Ye naam nahi mil sakta, doosra likhein.';slGet()}}catch(x){slGet()}
+ b.disabled=false;say(t)}
 function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
- return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><span class="acts ed"><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></span></div>`).join('')}
+ return `<form class="card" onsubmit="shopSave(event)"><h2>Shop ka login</h2><p class="mut">Counter wale tablet ke liye. Is se token, list aur sale summary khulti hai. Delete, Settings aur Hisaab App nahi khulte.</p><p id="sl">${slT()}</p>
+ <label for="s1">Phone number ya naam</label><input id="s1" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Jaise 03001234567 ya shop" required><label for="s2">Password (kam se kam 6)</label><input id="s2" type="text" minlength="6" maxlength="72" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required>
+ <button class="go" id="s3">Shop ka login banayein</button></form><div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><span class="acts ed"><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></span></div>`).join('')}
  <p class="mut" id="ra">${raT()}</p><button class="b" onclick="rateNow()">Abhi rate layein</button></div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
  <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?.h||'')}</select>
  <label for="nr">Rate (Rs.)</label><input id="nr" ${e?.h?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">

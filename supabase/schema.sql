@@ -737,6 +737,25 @@ create policy token_items_owner_insert on public.token_items for insert to authe
 revoke all on public.token_items from anon, authenticated;
 grant select, insert on public.token_items to authenticated;
 
+-- The counter's shared login (phone number or name). Made only by the owner through the token-shop edge function; it has
+-- no members row, so every Hisaab App policy refuses it. Hisaab App staff get nothing in the Token App.
+create table if not exists public.token_shop (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  login text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table public.token_shop enable row level security;
+create policy token_shop_select on public.token_shop for select to authenticated using (public.is_owner());
+revoke all on public.token_shop from anon, authenticated;
+grant select on public.token_shop to authenticated;
+create or replace function public.token_role() returns text
+language sql stable security definer set search_path = '' as $$
+  select case when public.is_owner() then 'owner'
+    when exists (select 1 from public.token_shop where user_id = auth.uid()) then 'shop' end
+$$;
+revoke all on function public.token_role() from public, anon;
+grant execute on function public.token_role() to authenticated;
+
 -- Same rule as rateOf() in index.html: the latest day rate up to today, else the item's normal rate.
 create or replace function public.token_rates() returns table (id text, name text, rate numeric)
 language sql stable security definer set search_path = '' as $$
@@ -745,7 +764,7 @@ language sql stable security definer set search_path = '' as $$
        and d.day <= (now() at time zone 'Asia/Karachi')::date order by d.day desc limit 1), p.rate)
   from public.items i join public.prices p on p.item_id = i.id
   where not coalesce(i.off, false) and not coalesce(i.cn, false)
-    and (public.is_owner() or (public.is_member() and exists (select 1 from public.token_items t where t.item_id = i.id)))
+    and (public.is_owner() or (public.token_role() = 'shop' and exists (select 1 from public.token_items t where t.item_id = i.id)))
   order by i.ord, i.name
 $$;
 revoke all on function public.token_rates() from public, anon;
@@ -774,12 +793,12 @@ create trigger token_shifts_lww before insert or update on public.token_shifts f
 create trigger tokens_lww before insert or update on public.tokens for each row execute function public.lww();
 alter table public.token_shifts enable row level security;
 alter table public.tokens enable row level security;
--- Owner and staff add tokens and run shifts; only the owner may mark a token deleted. Nobody can remove a row.
-create policy token_shifts_select on public.token_shifts for select to authenticated using (public.is_member());
-create policy token_shifts_insert on public.token_shifts for insert to authenticated with check (public.is_member());
-create policy token_shifts_update on public.token_shifts for update to authenticated using (public.is_member()) with check (public.is_member());
-create policy tokens_select on public.tokens for select to authenticated using (public.is_member());
-create policy tokens_insert on public.tokens for insert to authenticated with check (public.is_member() and not del);
+-- Owner and shop add tokens and run shifts; only the owner may mark a token deleted. Nobody can remove a row.
+create policy token_shifts_select on public.token_shifts for select to authenticated using (public.token_role() is not null);
+create policy token_shifts_insert on public.token_shifts for insert to authenticated with check (public.token_role() is not null);
+create policy token_shifts_update on public.token_shifts for update to authenticated using (public.token_role() is not null) with check (public.token_role() is not null);
+create policy tokens_select on public.tokens for select to authenticated using (public.token_role() is not null);
+create policy tokens_insert on public.tokens for insert to authenticated with check (public.token_role() is not null and not del);
 create policy tokens_update on public.tokens for update to authenticated using (public.is_owner()) with check (public.is_owner());
 revoke all on public.token_shifts, public.tokens from anon, authenticated;
 grant select, insert, update on public.token_shifts to authenticated;
