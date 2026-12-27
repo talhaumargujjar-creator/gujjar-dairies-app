@@ -161,7 +161,7 @@ function render(){
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&(tab==='hisaab'||tab==='set'))tab='token';
  const P=[['token','Token'],['list','List'],...(own()?[['hisaab','Ginti'],['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');
- $('nav').innerHTML='<h2>Menu</h2>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+(S.sh?'<button onclick="shEnd()">Shift khatam karein</button>':'')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
+ $('nav').innerHTML='<h2>Menu</h2>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+(S.sh?'<button onclick="shEnd()">End Shift</button>':'')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
@@ -175,10 +175,10 @@ function shEnd(){if(!S.sh)return;const k=cur(),c=S.days[k].t.length;if(!confirm(
  cart={};lastNo=null;go(own()&&c?'hisaab':'token');say('Shift '+shN(k)+' khatam ho gayi.')}
 // For a shift closed by mistake: only the latest one, and only while no other is open.
 function shOpen(k){if(!own()||S.sh||k!==keys()[0]||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh)return;delete s.days[k].end;s.sh={d:k}});go('token')}
-function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h2><p>Token nikalne ke liye shift shuru karein. Jab tak aap shift khatam nahi karte, raat 12 baje ke baad ke token bhi isi shift mein rahenge.</p><button class="go" onclick="shStart()">Shift shuru karein</button></div>`;
+function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Jab tak aap End Shift nahi dabate, raat 12 baje ke baad ke token bhi isi shift mein rahenge.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
  const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
  const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
- return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Purani shift khatam karna reh gaya ho to khatam kar ke nayi shuru karein.</p><button class="b red" onclick="shEnd()">Shift khatam karein</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
+ return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Purani shift khatam karna reh gaya ho to khatam kar ke nayi shuru karein.</p><button class="b red" onclick="shEnd()">End Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
  <div class="grid" id="gr">${grid()}</div>
  ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
