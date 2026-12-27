@@ -435,5 +435,10 @@ function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" 
 addEventListener('storage',e=>{if(e.key===KEY||e.key===MK){if(e.key===MK)AT=null;S=read();ME=rdMe();render()}});
 setInterval(check,30000);setInterval(()=>{if(!document.hidden)sync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(AP)gdPr(JSON.parse(AP.info()));sync();check()}});addEventListener('online',()=>{sync();check()});addEventListener('offline',syT);
 fold();go('token');sync();check();navigator.storage?.persist?.();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+// The page opens from the saved copy (sw.js). When a newer version has been saved, show it as soon as nobody is in the middle of something.
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker;let had=!!sw.controller,nv=false,last=Date.now();
+ for(const e of['pointerdown','keydown'])addEventListener(e,()=>{last=Date.now()},true);
+ sw.addEventListener('controllerchange',()=>{if(had)nv=true;had=true});
+ setInterval(()=>{if(nv&&ME&&tab==='token'&&!Object.keys(cart).length&&!$('qd').open&&!document.body.classList.contains('mo')&&!document.activeElement?.matches?.('input,select,textarea')&&Date.now()-last>15000)location.reload()},3000);
+ sw.register('sw.js').then(g=>{const up=()=>g.update().catch(()=>{});setInterval(up,18e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{})}
 </script></body></html>
