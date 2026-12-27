@@ -31,6 +31,9 @@ nav button[aria-current]{background:var(--soft);color:var(--bink)}nav .ss{backgr
 .it .rs{color:var(--red);font-size:17px;margin-top:auto}
 .cell{position:relative}.cell i{position:absolute;top:-8px;right:-4px;min-width:40px;height:40px;padding:0 8px;border-radius:20px;background:#c71c2b;color:#fff;font:800 21px/40px system-ui,sans-serif;text-align:center;z-index:1;pointer-events:none}
 .cell .mn{position:absolute;top:6px;left:6px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:700;line-height:1;z-index:1}
+.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.it img{pointer-events:none}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(400px,92vw)}dialog::backdrop{background:rgba(10,16,32,.55)}
+dialog #qn{font-size:34px;font-weight:800;text-align:center;min-height:72px}dialog .two{display:flex;gap:10px;margin-top:12px}dialog .two>*{flex:1;margin:0;min-height:60px}
 .it.plus{border-style:dashed;color:var(--mut);justify-content:center}.it.on{border-color:var(--bink);background:var(--soft)}
 .cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cats .b.on{background:#2e4791;color:#fff;border-color:#2e4791}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:4;display:flex;align-items:center;gap:14px}
@@ -72,6 +75,7 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 <header><button class="b" id="mb" aria-expanded="false" aria-controls="nav" onclick="menu(true)"><span aria-hidden="true">☰</span>Menu</button><div class="t"><b id="shop"></b><small id="day"></small></div><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
 <div id="ov" onclick="menu(false)"></div><nav id="nav" aria-label="Menu"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
+<dialog id="qd" aria-labelledby="ql"><form onsubmit="qSave(event)"><h2 id="ql"></h2><input id="qn" autocomplete="off" enterkeyhint="done" aria-labelledby="ql"><p class="err" id="qe" role="alert"></p><div class="two"><button type="button" class="b" onclick="$('qd').close()">Wapas</button><button class="go">Save</button></div></form></dialog>
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
@@ -184,13 +188,25 @@ function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h
  const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
  return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
- <div class="grid" id="gr">${grid()}</div>
+ <div class="grid" id="gr">${grid()}</div><p class="mut">Zyada ginti likhni ho to item ko dabaye rakhein.</p>
  ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
  ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}<br><b>${rs(ta(lt))}</b></span><button class="b" onclick="again('${lastNo.d}',${lt.n})">Dobara print</button></div>`:''}
  <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">Token</button></div>`}
 function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c===cat)&&i.n.toLowerCase().includes(f));
- return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
+ return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" data-id="${i.id}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
+// Press and hold an item to type its quantity. The click that follows the hold must not add one more.
+let hold=null,held=false,qid=null;
+function qOpen(id){clearTimeout(hold);const i=items().find(x=>x.id===id);if(!i||$('qd').open)return;held=true;qid=id;$('ql').textContent=i.n+' kitne'+(i.u==='ADAD'?'':' '+i.u)+'?';const n=$('qn');n.inputMode=frac(i.u)?'decimal':'numeric';n.value=cart[id]||'';$('qe').textContent='';$('qd').showModal();n.focus();n.select()}
+function qSave(e){e.preventDefault();const i=items().find(x=>x.id===qid),v=$('qn').value.trim(),q=+v;
+ if(!v||!(q>=0)||(i&&!frac(i.u)&&!Number.isInteger(q)))return $('qe').textContent='Sahi ginti likhein, jaise 50.';if(q>999)return $('qe').textContent='Ek token mein 999 tak likh sakte hain.';
+ $('qd').close();if(i)setq(qid,q)}
+{const at=e=>e.target.closest?.('.it[data-id]');let x=0,y=0;
+addEventListener('pointerdown',e=>{held=false;clearTimeout(hold);const b=at(e);if(!b||e.button)return;x=e.clientX;y=e.clientY;hold=setTimeout(()=>qOpen(b.dataset.id),500)});
+addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12)clearTimeout(hold)});
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>clearTimeout(hold));
+addEventListener('contextmenu',e=>{const b=at(e);if(b){e.preventDefault();qOpen(b.dataset.id)}});
+addEventListener('click',e=>{if(held&&!e.target.closest?.('dialog')){held=false;e.preventDefault();e.stopPropagation()}},true)}
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
 function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
