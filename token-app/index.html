@@ -72,13 +72,13 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
-const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:150,c:'Milk',p:'img/garam.jpg'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:150,c:'Milk',p:'img/bottle.jpg'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:150,c:'Milk',p:'img/jalebi.jpg'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:150,c:'Milk',p:'img/garam.jpg'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
 let S=read(),tab='token',cat='',find='',edI=null,cart={},vday=today(),only=false,lastNo=null;
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 // Fill fields that data saved by the first version does not have.
-function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||''}s.set={...DEF.set,...s.set};return s}
-function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
+function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}s.set={...DEF.set,...s.set};return s}
+function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
 function p2(n){return String(n).padStart(2,'0')}
@@ -99,12 +99,29 @@ async function auth(g,b){const q=await fetch(SB+'/auth/v1/token?grant_type='+g,{
 async function roleOf(j){const q=await fetch(SB+'/rest/v1/members?select=role&user_id=eq.'+encodeURIComponent(j.user.id),{headers:{apikey:SK,Authorization:'Bearer '+j.access_token}});if(!q.ok)throw Error('server');return (await q.json())[0]?.role||'pending'}
 async function login(ev){ev.preventDefault();const b=$('lb'),er=t=>{$('le').textContent=t;b.disabled=false;b.textContent='Login karein'};b.disabled=true;b.textContent='Ruk jayein...';$('le').textContent='';
  try{const e=$('em').value.trim().toLowerCase(),j=await auth('password',{email:e,password:$('pw1').value}),r=await roleOf(j);
-  if(r==='owner'||r==='staff'){setMe({e,r,rt:j.refresh_token});go('token')}
+  if(r==='owner'||r==='staff'){setMe({e,r,rt:j.refresh_token});ckT=Date.now();go('token');pull(j.access_token).catch(()=>{ckT=0})}
   else er(r==='pending'?'Aap ke account ko owner ki manzoori chahiye (Hisaab App, Account, Staff).':'Is account ko Token App ki ijazat nahi.')
  }catch(x){er(x.no?(x.message==='email_not_confirmed'?'Pehle apni email par aaya hua link dabayein.':'Email ya password ghalat hai.'):x.st===429?'Bohat dafa koshish hui. Thori der baad karein.':navigator.onLine?'Server se jawab nahi aaya, dobara karein.':'Pehli dafa login ke liye internet chahiye.')}}
-let ckT=0;async function check(){if(!ME||!navigator.onLine||Date.now()-ckT<6e5)return;ckT=Date.now();const rt=ME.rt;
+// Rates come from the Hisaab app (item.h = its item id) through token_rates(). Staff get only the items listed in token_items.
+let HL=[];
+async function pull(t){const H={apikey:SK,Authorization:'Bearer '+t,'Content-Type':'application/json'},ids=[...new Set(items().map(i=>i.h).filter(Boolean))];
+ if(own()&&ids.length)await fetch(SB+'/rest/v1/token_items?on_conflict=item_id',{method:'POST',headers:{...H,Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(ids.map(item_id=>({item_id})))});
+ const q=await fetch(SB+'/rest/v1/rpc/token_rates',{method:'POST',headers:H,body:'{}'});if(!q.ok)throw Error('rates');
+ HL=(await q.json()).map(x=>({id:String(x.id),n:String(x.name),r:+x.rate}));const R=new Map(HL.map(x=>[x.id,x.r])),ch=i=>R.get(i.h)>0&&R.get(i.h)!==i.r;
+ if(!ME)return;setMe({...ME,ra:Date.now()});
+ if(items().some(ch)&&change(s=>{for(const i of s.items)if(ch(i))i.r=R.get(i.h)})&&tab!=='set')render();
+ if(tab==='set'){if($('nh'))$('nh').innerHTML=optH($('nh').value);if($('ra'))$('ra').textContent=raT();for(const i of items())if($('r_'+i.id))$('r_'+i.id).textContent=rtx(i)}}
+const raT=()=>ME?.ra?'Hisaab App se rate aakhri dafa: '+pk(today(new Date(ME.ra)))+' '+tm(ME.ra):'Hisaab App se rate abhi nahi aaye.';
+const rtx=i=>rs(i.r)+(i.u==='ADAD'?'':' / '+i.u)+(i.h?'':' (hath se likha)');
+const optH=v=>'<option value="">Nahi, rate khud likhna hai</option>'+(v&&!HL.some(x=>x.id===v)?`<option value="${esc(v)}" selected>Jura hua hai</option>`:'')+HL.map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.n)} (${rs(x.r)})</option>`).join('');
+function pickH(){const x=HL.find(x=>x.id===$('nh').value);$('nr').disabled=!!$('nh').value;if(x){$('nr').value=x.r;if(!$('nn').value.trim())$('nn').value=x.n.replace(/[^ -~]|\|/g,'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,24)}}
+async function rateNow(){if(!navigator.onLine)return say('Internet nahi hai.');const b=ME.ra;await check(1);if(ME)say(ME.ra!==b?'Hisaab App se rate aa gaye.':'Rate nahi aa sake, dobara karein.')}
+let ckT=0,ckP=null;
+// One check at a time: the sign-in key changes on every use.
+function check(f){return ckP||(ckP=check1(f===1).finally(()=>{ckP=null}))}
+async function check1(f){if(!ME||!navigator.onLine||(!f&&Date.now()-ckT<6e5))return;ckT=Date.now();const rt=ME.rt;
  try{const j=await auth('refresh_token',{refresh_token:rt});if(ME?.rt!==rt)return;setMe({...ME,rt:j.refresh_token});const r=await roleOf(j);if(!ME)return;
-  if(r!=='owner'&&r!=='staff')out1('Is account ki ijazat khatam ho gayi hai.');else if(r!==ME.r){setMe({...ME,r});go('token')}
+  if(r!=='owner'&&r!=='staff')out1('Is account ki ijazat khatam ho gayi hai.');else{if(r!==ME.r){setMe({...ME,r});go('token')}await pull(j.access_token)}
  }catch(x){const m=rdMe();if(x.no&&m&&m.rt===rt)out1('Dobara login karein.')}}
 function out1(t){setMe(null);cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
@@ -114,7 +131,7 @@ function vLogin(){return `<form class="card login" onsubmit="login(event)"><h2>T
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
 // A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
 const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
-const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>'Rs.'+Math.round(n).toLocaleString('en-PK');
+const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>'Rs.'+(Math.round(n*100)/100).toLocaleString('en-PK');
 const items=()=>S.items.filter(i=>!i.off);
 function sum(d){if(!d)return{c:0,s:{},a:0};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0};const s={};let c=0,a=0;for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100}}return{c,s,a}}
 function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=today(lim);if(!Object.keys(S.days).some(k=>k<l&&S.days[k].t))return;
@@ -162,9 +179,10 @@ function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <
  return `<label for="vd">Tareekh: ${pk(vday)}</label><input id="vd" type="date" value="${vday}" max="${today()}" onchange="if(this.value){vday=this.value;render()}">${box('Is din',sum(S.days[vday]))}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
 function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
- return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut">${rs(i.r)}${i.u==='ADAD'?'':' / '+i.u}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
- </div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
- <label for="nr">Rate (Rs.)</label><input id="nr" type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
+ return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
+ <p class="mut" id="ra">${raT()}</p><button class="b" onclick="rateNow()">Abhi rate layein</button></div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
+ <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?.h||'')}</select>
+ <label for="nr">Rate (Rs.)</label><input id="nr" ${e?.h?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
  <label for="nc">Qism (jaise Milk, Dahi, Deals)</label><input id="nc" maxlength="16" list="cl" autocomplete="off" value="${e?esc(e.c):''}"><datalist id="cl">${[...new Set([...cats(),'Deals'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u==='ADAD'?'ADAD (1, 2, 3)':u,e?.u)).join('')}</select>
  <label for="np">Tasveer${e?.p?' (nayi chunein to purani badal jayegi)':''}</label><input id="np" type="file" accept="image/*">
@@ -178,9 +196,9 @@ const ascii=n=>/^[\x20-\x7e]+$/.test(n)&&!n.includes('|');
 function name(n,skip){n=(n||'').trim().replace(/\s+/g,' ').slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n.toLowerCase()===n.toLowerCase()&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
 // Photos are cropped to a small square so they fit in the device's storage.
 async function photo(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,240,240);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
-async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
+async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),h=$('nh').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
  let p;if(f)try{p=await photo(f)}catch(e){return say('Ye tasveer nahi khuli, doosri chunein.')}
- if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.')}}
+ if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,h,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
 function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{s.items.find(x=>x.id===id).off=1});delete cart[id];if(edI===id)edI=null;render()}
 function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]]});render()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}

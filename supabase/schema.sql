@@ -725,3 +725,28 @@ end $$;
 drop trigger if exists customers_keep_ro on public.customers;
 create trigger customers_keep_ro before update on public.customers for each row execute function public.customers_keep_ro();
 update public.customers set ro = ord where ro is null and ord is not null;
+
+-- Token App (token-app/): which items are sold by token, and their counter rate for today.
+-- Staff may read the rate of these items only, never cost or any other price. Only the owner adds an item here.
+create table if not exists public.token_items (
+  item_id text primary key references public.items(id)
+);
+alter table public.token_items enable row level security;
+create policy token_items_owner_select on public.token_items for select to authenticated using (public.is_owner());
+create policy token_items_owner_insert on public.token_items for insert to authenticated with check (public.is_owner());
+revoke all on public.token_items from anon, authenticated;
+grant select, insert on public.token_items to authenticated;
+
+-- Same rule as rateOf() in index.html: the latest day rate up to today, else the item's normal rate.
+create or replace function public.token_rates() returns table (id text, name text, rate numeric)
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.name, coalesce(
+    (select d.rt from public.day_stock d where d.item_id = i.id and d.rt is not null
+       and d.day <= (now() at time zone 'Asia/Karachi')::date order by d.day desc limit 1), p.rate)
+  from public.items i join public.prices p on p.item_id = i.id
+  where not coalesce(i.off, false) and not coalesce(i.cn, false)
+    and (public.is_owner() or (public.is_member() and exists (select 1 from public.token_items t where t.item_id = i.id)))
+  order by i.ord, i.name
+$$;
+revoke all on function public.token_rates() from public, anon;
+grant execute on function public.token_rates() to authenticated;
