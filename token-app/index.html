@@ -389,6 +389,10 @@ async function restore(el){if(wait()){el.value='';return say('Pehle internet cha
 
 // ---- Printing ----
 function test(){out({n:88,at:Date.now(),i:[['Test Item','ADAD',2,150]]},1,false)}
+// Trial (until the owner picks one): pull the paper back before printing, so that less stays empty above the slip.
+// Printers know different commands for this. The numbers used are control codes, so a printer without the command prints no stray letter.
+const PULL=['\x1bK\x18'.repeat(3),'\x1be\x02','\x1bj\x18'.repeat(3)];
+function pullT(k){send(PULL[k-1]+escpos({n:k,at:Date.now(),i:[['Test '+k,'ADAD',1,150]]},1),'Test')}
 // ---- Printer of the Android app (token-android/). It puts window.GDPrinter in the page and calls gdPr() on every change.
 const AP=window.GDPrinter,PS={none:'Printer nahi chuna',off:'Printer band hai ya door hai',wait:'Printer se connect ho raha hai...',on:'Printer connected',perm:'Bluetooth ki ijazat nahi mili',bt:'Bluetooth band hai',no:'Is tablet mein Bluetooth nahi'};
 let PR=AP?JSON.parse(AP.info()):null;
@@ -397,6 +401,7 @@ function ptT(){const e=$('pt');e.hidden=!AP||!ME;if(!AP)return;e.className=PR.s=
 function vPrn(){const L=JSON.parse(AP.paired()).sort((a,b)=>b.p-a.p),s=S.set,o=(v,n)=>`<option value="${v}" ${v===s.w?'selected':''}>${n}</option>`,fix=PR.s==='perm'||PR.s==='bt';
  return `<div class="card"><h2>Manage Printer</h2><div class="pst ${PR.s==='on'?'ok':''}"><b>${PS[PR.s]||''}</b>${PR.name?`<span>${esc(PR.name)}</span>`:''}</div>
  ${fix?`<button class="go" onclick="AP.fix()">${PR.s==='bt'?'Bluetooth on karein':'Ijazat dein'}</button>`:PR.s==='off'?'<p class="mut">Printer on karein, app khud connect ho jayegi. Agar koi doosri app isi printer se judi ho to usay band karein.</p><button class="go" onclick="AP.connect()">Abhi connect karein</button>':PR.s==='on'?'<button class="go" onclick="test()">Test parchi nikalein</button>':''}</div>
+ ${PR.s==='on'&&s.w===80?`<div class="card"><h2>Ooper ki khaali jagah ka test</h2><p>Teeno button ek ek kar ke dabayein. Jis parchi mein ooper khaali jagah kam ho, us par likha <b>Test</b> number Claude ko bata dein. Ye token ginti mein nahi aate.</p><div class="row">${[1,2,3].map(k=>`<button class="b g" onclick="pullT(${k})">Test ${k}</button>`).join('')}</div></div>`:''}
  ${fix||PR.s==='no'?'':`<div class="card"><h2>Printer chunein</h2>${L.map((d,k)=>`<div class="row"><span class="g"><b>${esc(d.name)}</b><br><span class="mut">${esc(d.addr)}</span></span>${d.addr===PR.addr?'<span class="tag">Chuna hua</span>':`<button class="b" onclick="prPick('${esc(d.addr)}')">Chunein</button>`}</div>`).join('')||'<p class="mut">Is tablet se abhi koi printer paired nahi.</p>'}
  <p class="mut">Naya printer: usay on karein, neeche ka button dabayein, Bluetooth ki list mein printer dabayein (PIN aksar 0000 ya 1234), phir wapas aa kar yahan Chunein dabayein.</p><button class="b" onclick="AP.pair()">Naya printer pair karein</button></div>
  <div class="card"><label for="pw">Kaghaz ki chaurai</label><select id="pw" onchange="opt('w',+this.value)">${o(58,'58 mm (chhota)')}${o(80,'80 mm (bara)')}</select></div>`}`}
