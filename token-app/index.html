@@ -161,7 +161,7 @@ function render(){
  if(!ME){menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
  if(!own()&&(tab==='hisaab'||tab==='set'))tab='token';
  const P=[['token','Token'],['list','List'],...(own()?[['hisaab','Ginti'],['set','Settings']]:[])];$('day').textContent=(tab==='token'?'':P.find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');
- $('nav').innerHTML='<h2>Menu</h2>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+(S.sh?'<button onclick="shEnd()">End Shift</button>':'')+'<button class="out" id="lo" onclick="logout()">Logout</button>';
+ $('nav').innerHTML='<h2>Menu</h2>'+P.map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')+'<button onclick="shStart()">Start Shift</button>'+'<button class="out" id="lo" onclick="logout()">Logout</button>';
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
@@ -169,16 +169,19 @@ function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';rend
 
 const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
-function shStart(){change(s=>{if(s.sh)return;const t=today();let k=t,n=1;while(s.days[k])k=t+'-'+(++n);s.days[k]={last:0,t:[],at:Date.now()};s.sh={d:k}});go('token')}
-function shEnd(){if(!S.sh)return;const k=cur(),c=S.days[k].t.length;if(!confirm('Shift '+shN(k)+' khatam karni hai? Is mein '+c+' token hain. Agla token nayi shift mein 1 se shuru hoga.'))return menu(false);
- if(!change(s=>{if(s.sh?.d!==k)return;s.sh=null;if(s.days[k].t.length)s.days[k].end=Date.now();else delete s.days[k]}))return;
- cart={};lastNo=null;go(own()&&c?'hisaab':'token');say('Shift '+shN(k)+' khatam ho gayi.')}
-// For a shift closed by mistake: only the latest one, and only while no other is open.
-function shOpen(k){if(!own()||S.sh||k!==keys()[0]||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh)return;delete s.days[k].end;s.sh={d:k}});go('token')}
-function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Jab tak aap End Shift nahi dabate, raat 12 baje ke baad ke token bhi isi shift mein rahenge.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
+// Starting a shift closes the running one, at its last token's time. A running shift without tokens is simply replaced.
+function shStart(){const c=S.sh?S.days[cur()].t.length:0;
+ if(c&&!confirm('Shift '+shN(cur())+' ('+c+' token) band ho jayegi aur nayi shift shuru hogi. Agla token 1 hoga. Theek hai?'))return menu(false);
+ if(!change(s=>{const o=s.sh&&s.days[s.sh.d];if(o){if(o.t.length)o.end=o.t[o.t.length-1].at;else delete s.days[s.sh.d]}
+  const t=today();let k=t,n=1;while(s.days[k])k=t+'-'+(++n);s.days[k]={last:0,t:[],at:Date.now()};s.sh={d:k}}))return;
+ cart={};lastNo=null;go('token');say('Nayi shift '+shN(cur())+' shuru ho gayi.')}
+// Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
+const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.length)&&k===keys().filter(x=>x!==cur())[0];
+function shOpen(k){if(!canBack(k)||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh){if(s.days[s.sh.d].t.length)return;delete s.days[s.sh.d]}delete s.days[k].end;s.sh={d:k}});go('token')}
+function vToken(){if(!S.sh)return `<div class="card login"><h2>Shift band hai</h2><p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button></div>`;
  const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
  const lt=lastNo&&S.days[lastNo.d]?.t?.find(t=>t.n===lastNo.n);
- return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Purani shift khatam karna reh gaya ho to khatam kar ke nayi shuru karein.</p><button class="b red" onclick="shEnd()">End Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
+ return `${old?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
  <div class="grid" id="gr">${grid()}</div>
  ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
@@ -205,7 +208,7 @@ function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
  if(!S.days[vday])return pickS();const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
- return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${!S.sh&&vday===keys()[0]&&S.days[vday].t?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Ghalti se khatam hui? Dobara kholein</button>`:''}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
+ return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
 function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${n}</option>`;
  return `<div class="card"><h2>Token wale items</h2>${items().map((i,k)=>`<div class="row">${i.p?`<img class="th" src="${i.p}" alt="">`:''}<span class="g"><b>${esc(i.n)}</b><br><span class="mut" id="r_${i.id}">${rtx(i)}</span></span><button class="b" aria-label="${esc(i.n)} upar" ${k?'':'disabled'} onclick="up('${i.id}')">↑</button><button class="b" onclick="edI='${i.id}';render();$('nn').scrollIntoView({block:'center'})">Badlein</button><button class="b red" onclick="rem('${i.id}')">Hatayein</button></div>`).join('')}
