@@ -72,15 +72,16 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
 <script>
 'use strict';
 const KEY='gdt_v1',KEEP=90; // days of single tokens kept before they are folded into day totals
-const DEF={v:1,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
+const DEF={v:1,lk:2,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a5',n:'Garam Doodh 100',u:'ADAD',r:100,c:'Milk',p:'img/garam.jpg',h:'',m:'a2'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
 let S=read(),tab='token',cat='',find='',edI=null,cart={},vday=today(),only=false,lastNo=null;
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 // Fill fields that data saved by the first version does not have.
 function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}// Once only: Garam Doodh had no Hisaab item when links were first saved. A later choice by the owner is kept.
  if(!s.lk){const g=s.items.find(i=>i.id==='a2');if(g&&!g.h)g.h=DEF.items[1].h;s.lk=1}
+ if(s.lk<2){const k=s.items.findIndex(i=>i.id==='a2'&&!i.off);if(k>=0&&!s.items.some(i=>i.id==='a5'))s.items.splice(k+1,0,{...DEF.items[2]});s.lk=2}
  s.set={...DEF.set,...s.set};return s}
-function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number')):!!d.sum&&typeof d.sum==='object'))}
+function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u))&&!!s.days&&typeof s.days==='object'&&!!s.set&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(t=>t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[2]==='number'&&(x[5]===undefined||x[5]>0))):!!d.sum&&typeof d.sum==='object'))}
 // Every change starts from what is stored, so a second open tab cannot reuse a number.
 function change(fn){const s=read();const r=fn(s);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){say('Save nahi hua, phone ki jagah bhari hui hai. Token nahi bana.');return null}S=s;return r===undefined?true:r}
 function p2(n){return String(n).padStart(2,'0')}
@@ -114,7 +115,7 @@ async function pull(t){const H={apikey:SK,Authorization:'Bearer '+t,'Content-Typ
  if(items().some(ch)&&change(s=>{for(const i of s.items)if(ch(i))i.r=R.get(i.h)})&&tab!=='set')render();
  if(tab==='set'){if($('nh'))$('nh').innerHTML=optH($('nh').value);if($('ra'))$('ra').textContent=raT();for(const i of items())if($('r_'+i.id))$('r_'+i.id).textContent=rtx(i)}}
 const raT=()=>ME?.ra?'Hisaab App se rate aakhri dafa: '+pk(today(new Date(ME.ra)))+' '+tm(ME.ra):'Hisaab App se rate abhi nahi aaye.';
-const rtx=i=>rs(i.r)+(i.u==='ADAD'?'':' / '+i.u)+(i.h?'':' (hath se likha)');
+const rtx=i=>rs(i.r)+(i.u==='ADAD'?'':' / '+i.u)+(i.h?'':' (hath se likha)')+(i.m&&items().some(x=>x.id===i.m)?', ginti '+items().find(x=>x.id===i.m).n+' mein':'');
 const optH=v=>'<option value="">Nahi, rate khud likhna hai</option>'+(v&&!HL.some(x=>x.id===v)?`<option value="${esc(v)}" selected>Jura hua hai</option>`:'')+HL.map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.n)} (${rs(x.r)})</option>`).join('');
 function pickH(){const x=HL.find(x=>x.id===$('nh').value);$('nr').disabled=!!$('nh').value;if(x){$('nr').value=x.r;if(!$('nn').value.trim())$('nn').value=x.n.replace(/[^ -~]|\|/g,'').toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,24)}}
 async function rateNow(){if(!navigator.onLine)return say('Internet nahi hai.');const b=ME.ra;await check(1);if(ME)say(ME.ra!==b?'Hisaab App se rate aa gaye.':'Rate nahi aa sake, dobara karein.')}
@@ -132,12 +133,16 @@ function vLogin(){return `<form class="card login" onsubmit="login(event)"><h2>T
  <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Naya account ya password bhool gaye? Ye Hisaab App ke login page se hota hai.</p></form>`}
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
 // A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
+// A smaller serving (item.m = its main item, e.g. Garam Doodh 100) adds [main 'name|unit', main item's rate].
 const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
 const la=x=>Math.round(x[2]*(x[3]||0)),ta=t=>t.i.reduce((a,x)=>a+la(x),0),rs=n=>'Rs.'+(Math.round(n*100)/100).toLocaleString('en-PK');
 const items=()=>S.items.filter(i=>!i.off);
-function sum(d){if(!d)return{c:0,s:{},a:0};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0};const s={};let c=0,a=0;for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100}}return{c,s,a}}
+// m: per main item, q and a = count and money of its small servings, f = money / main rate. Rounded once per day (cnv).
+function sum(d){if(!d)return{c:0,s:{},a:0,m:{}};if(d.sum)return{c:d.c||0,s:d.sum,a:d.a||0,m:d.m||{}};const s={},m={};let c=0,a=0;
+ for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100;if(x[5]){const o=m[x[4]]||(m[x[4]]={q:0,a:0,f:0});o.q+=x[2];o.a+=la(x);o.f+=la(x)/x[5]}}}return{c,s,a,m}}
+const cnv=o=>Math.round(+o.f.toFixed(6));
 function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=today(lim);if(!Object.keys(S.days).some(k=>k<l&&S.days[k].t))return;
- change(s=>{for(const k in s.days)if(k<l&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,c:r.c,a:r.a,sum:r.s}}})}
+ change(s=>{for(const k in s.days)if(k<l&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,c:r.c,a:r.a,sum:r.s,m:r.m}}})}
 
 function render(){
  $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=(S.days[today()]?.last||0)+1;
@@ -163,7 +168,7 @@ function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
-function issue(){if(!ME)return;const its=items().filter(i=>cart[i.id]).map(i=>[i.n,i.u,cart[i.id],i.r]);if(!its.length)return;const d=today();
+function issue(){if(!ME)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;const d=today();
  const t=change(s=>{const D=s.days[d]||(s.days[d]={last:0,t:[]});const t={n:++D.last,at:Date.now(),i:its,s:0};D.t.push(t);return t});
  if(!t)return;cart={};find='';lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
 function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
@@ -175,8 +180,8 @@ function vList(){const D=S.days[vday],all=(D?.t||[]),L=all.filter(t=>!only||t.s=
  ${t.s===-1?'<span class="tag r1">Cancel</span>':`${t.s===1?`<button class="b on" onclick="st(${t.n},0)">✓ Diya hua</button>`:`<button class="b grn" onclick="st(${t.n},1)">De diya</button>`}<button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} cancel karna hai?'))st(${t.n},-1)">Cancel</button>`:''}`}</div>`).join('')||`<p class="mut">${D?.sum?'Is din ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
-function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b></div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}</div>`;
- const m=vday.slice(0,7),M={c:0,s:{},a:0};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
+function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b></div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har din ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
+ const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
  return `<label for="vd">Tareekh: ${pk(vday)}</label><input id="vd" type="date" value="${vday}" max="${today()}" onchange="if(this.value){vday=this.value;render()}">${box('Is din',sum(S.days[vday]))}${x?`<p class="mut">Cancel token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
@@ -185,6 +190,7 @@ function vSet(){const s=S.set,e=items().find(i=>i.id===edI),o=(v,n,c)=>`<option 
  <p class="mut" id="ra">${raT()}</p><button class="b" onclick="rateNow()">Abhi rate layein</button></div><div class="card"><h2>${e?esc(e.n)+' badlein':'Naya item'}</h2><label for="nn">Naam (English huroof)</label><input id="nn" maxlength="24" placeholder="Jaise Kheer" autocomplete="off" value="${e?esc(e.n):''}">
  <label for="nh">Hisaab App ka kaunsa item? (rate wahin se aayega)</label><select id="nh" onchange="pickH()">${optH(e?.h||'')}</select>
  <label for="nr">Rate (Rs.)</label><input id="nr" ${e?.h?'disabled':''} type="number" inputmode="decimal" min="0" value="${e?e.r:''}">
+ <label for="nm">Ginti kis item mein jure? (jaise 100 wala Garam Doodh)</label><select id="nm">${o('','Kisi mein nahi',e?.m||'')}${items().filter(i=>i.id!==edI&&!i.m).map(i=>o(i.id,esc(i.n),e?.m)).join('')}</select>
  <label for="nc">Qism (jaise Milk, Dahi, Deals)</label><input id="nc" maxlength="16" list="cl" autocomplete="off" value="${e?esc(e.c):''}"><datalist id="cl">${[...new Set([...cats(),'Deals'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <label for="nu">Kis hisaab se</label><select id="nu">${UN.map(u=>o(u,u==='ADAD'?'ADAD (1, 2, 3)':u,e?.u)).join('')}</select>
  <label for="np">Tasveer${e?.p?' (nayi chunein to purani badal jayegi)':''}</label><input id="np" type="file" accept="image/*">
@@ -198,9 +204,9 @@ const ascii=n=>/^[\x20-\x7e]+$/.test(n)&&!n.includes('|');
 function name(n,skip){n=(n||'').trim().replace(/\s+/g,' ').slice(0,24);if(!n)return say('Item ka naam likhein.'),null;if(!ascii(n))return say('Naam English huroof mein likhein, warna parchi par nahi chhapega.'),null;if(items().some(i=>i.n.toLowerCase()===n.toLowerCase()&&i.id!==skip))return say(n+' pehle se hai.'),null;return n}
 // Photos are cropped to a small square so they fit in the device's storage.
 async function photo(f){const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,240,240);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
-async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),h=$('nh').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
+async function saveI(){const id=edI,n=name($('nn').value,id),r=parseFloat($('nr').value),u=$('nu').value,c=$('nc').value.trim(),h=$('nh').value,m=$('nm').value,f=$('np').files[0];if(!n)return;if(!(r>0))return say('Rate likhein.');
  let p;if(f)try{p=await photo(f)}catch(e){return say('Ye tasveer nahi khuli, doosri chunein.')}
- if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,h,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
+ if(change(s=>{if(id){const i=s.items.find(x=>x.id===id);Object.assign(i,{n,r,u,c,h,m});if(p)i.p=p}else s.items.push({id:'i'+Date.now().toString(36),n,r,u,c,h,m,p:p||''})})){if(id)delete cart[id];edI=null;render();say(n+' save ho gaya.');if(h)check(1)}}
 function rem(id){const i=S.items.find(x=>x.id===id);if(!confirm(i.n+' ko hatana hai? Purani ginti rahegi.'))return;change(s=>{s.items.find(x=>x.id===id).off=1});delete cart[id];if(edI===id)edI=null;render()}
 function up(id){change(s=>{const v=s.items.filter(i=>!i.off),k=v.findIndex(i=>i.id===id);if(k<1)return;const a=s.items.indexOf(v[k]),b=s.items.indexOf(v[k-1]);[s.items[a],s.items[b]]=[s.items[b],s.items[a]]});render()}
 function opt(k,v){change(s=>{s.set[k]=v});say('Save ho gaya.')}

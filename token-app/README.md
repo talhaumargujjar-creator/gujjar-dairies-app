@@ -6,3 +6,4 @@ Offline-first PWA for item pickup tokens. Static files, no build step, separate 
 - Bump the cache name in `sw.js` when any file changes.
 - Login: same Supabase accounts as the Hisaab app (`members.role`, read only). Session in `gdt_me`. Staff see Token and List; Ginti, Settings and Cancel are owner only. This is a screen lock for the tablet, tokens themselves stay in local storage.
 - Rates: `items[].h` links to a Hisaab app item; `token_rates()` gives today's counter rate at sign-in, on opening and every 10 minutes while online. Staff get only items in `token_items`, which the owner's sign-in fills. Without internet the last rate stays. Unlinked items use a typed rate.
+- Small servings (`items[].m` = main item id, e.g. Garam Doodh 100): in Ginti the day's money from them / the main item's rate at sale time, rounded once per day, is added to the main item's count. The month adds the days' rounded counts.
