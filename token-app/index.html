@@ -97,6 +97,7 @@ const pk=d=>d.split('-').reverse().join('/');
 // Every token until the shift is closed belongs to it, also after midnight.
 const cur=()=>S.sh?.d||'',keys=()=>Object.keys(S.days).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
 const shN=k=>pk(k.slice(0,10))+(k.length>10?' (shift '+k.slice(11)+')':'');
+const lastAt=k=>{const d=S.days[k];return d?.t?d.t[d.t.length-1]?.at:d?.lt};
 const dt=t=>pk(today(new Date(t)))+' '+tm(t),span=k=>{const d=S.days[k];return !d?.at?'':dt(d.at)+' se '+(d.end?dt(d.end)+' tak':k===cur()?'ab tak':'')};
 const tm=t=>{const d=new Date(t),h=d.getHours();return (h%12||12)+':'+p2(d.getMinutes())+(h<12?' AM':' PM')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -153,7 +154,7 @@ function sum(d){if(!d)return{c:0,s:{},a:0,m:{},p:{}};if(d.sum)return{c:d.c||0,s:
  for(const t of d.t)if(t.s!==-1){c++;a+=ta(t);for(const x of t.i){const k=x[0]+'|'+x[1];s[k]=Math.round(((s[k]||0)+x[2])*100)/100;p[k]=(p[k]||0)+la(x);if(x[5]){const o=m[x[4]]||(m[x[4]]={q:0,a:0,f:0});o.q+=x[2];o.a+=la(x);o.f+=la(x)/x[5]}}}return{c,s,a,m,p}}
 const cnv=o=>Math.round(+o.f.toFixed(6));
 function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=today(lim);if(!Object.keys(S.days).some(k=>k<l&&k!==cur()&&S.days[k].t))return;
- change(s=>{for(const k in s.days)if(k<l&&k!==s.sh?.d&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,at:s.days[k].at,end:s.days[k].end,p:r.p,c:r.c,a:r.a,sum:r.s,m:r.m}}})}
+ change(s=>{for(const k in s.days)if(k<l&&k!==s.sh?.d&&s.days[k].t){const r=sum(s.days[k]);s.days[k]={last:s.days[k].last,at:s.days[k].at,end:s.days[k].end,lt:s.days[k].t[s.days[k].t.length-1]?.at,p:r.p,c:r.c,a:r.a,sum:r.s,m:r.m}}})}
 
 function render(){
  $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=S.sh?S.days[cur()].last+1:'-';
@@ -169,10 +170,10 @@ function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';rend
 
 const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
-// Starting a shift closes the running one, at its last token's time. A running shift without tokens is simply replaced.
+// Starting a shift closes the running one at that moment. A running shift without tokens is simply replaced.
 function shStart(){const c=S.sh?S.days[cur()].t.length:0;
  if(c&&!confirm('Shift '+shN(cur())+' ('+c+' token) band ho jayegi aur nayi shift shuru hogi. Agla token 1 hoga. Theek hai?'))return menu(false);
- if(!change(s=>{const o=s.sh&&s.days[s.sh.d];if(o){if(o.t.length)o.end=o.t[o.t.length-1].at;else delete s.days[s.sh.d]}
+ if(!change(s=>{const o=s.sh&&s.days[s.sh.d];if(o){if(o.t.length)o.end=Date.now();else delete s.days[s.sh.d]}
   const t=today();let k=t,n=1;while(s.days[k])k=t+'-'+(++n);s.days[k]={last:0,t:[],at:Date.now()};s.sh={d:k}}))return;
  cart={};lastNo=null;go('token');say('Nayi shift '+shN(cur())+' shuru ho gayi.')}
 // Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
@@ -197,7 +198,7 @@ function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).ma
  if(!t)return render();cart={};find='';lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
 function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
 
-const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
+const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
 function vList(){const D=S.days[vday],all=(D?.t||[]),L=all.filter(t=>!only||t.s===0).slice().reverse();
  return `${pickS()}
  <p style="display:flex;gap:8px;margin-top:12px"><button class="b ${only?'':'on'}" onclick="only=false;render()">Sab (${all.length})</button><button class="b ${only?'on':''}" onclick="only=true;render()">Baqi (${all.filter(t=>t.s===0).length})</button></p>
@@ -254,7 +255,7 @@ function escpos(t,cp,copy){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.r
   o+=G+'!\x00'+hr+E+'a\x01'+big('Total: '+rs(ta(t)))+(S.set.w===80?'\n'+G+'V\x42\x00':'\n\n\n\n')}
  return o}
 const canc=k=>(S.days[k]?.t||[]).filter(t=>t.s===-1).length;
-function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at):'-'],['Khatam',d.end?dt(d.end):'Chal rahi hai'],0];
+function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at):'-'],...(lastAt(k)?[['Aakhri token',dt(lastAt(k))]]:[]),['Khatam',d.end?dt(d.end):'Chal rahi hai'],0];
  for(const x in r.s){const [n,u]=x.split('|');L.push([n+' x '+qt([n,u,r.s[x]]),r.p[x]===undefined?'':rs(r.p[x])])}
  for(const x in r.m){const n=x.split('|')[0],z=cnv(r.m[x]);L.push(0,['Kul '+n,(r.s[x]||0)+' + '+z+' = '+Math.round(((r.s[x]||0)+z)*100)/100])}
  L.push(0,['Kul token',String(r.c)]);if(canc(k))L.push(['Cancel token',String(canc(k))]);return{L,a:r.a}}
