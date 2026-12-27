@@ -822,3 +822,6 @@ create policy token_list_insert on public.token_list for insert to authenticated
 create policy token_list_update on public.token_list for update to authenticated using (public.is_owner()) with check (public.is_owner());
 revoke all on public.token_list from anon, authenticated;
 grant select, insert, update on public.token_list to authenticated;
+
+-- ---- Token App: the date a shift counts for, when it is not the date it was started (started after midnight, say).
+alter table public.token_shifts add column if not exists day text check (day ~ '^\d{4}-\d\d-\d\d$');

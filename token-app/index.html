@@ -129,12 +129,14 @@ function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)|
  if(s.sh===undefined){const d=s.days[today()];s.sh=null;if(d?.t?.length){s.sh={d:today()};d.at=d.t[0].at}}
  // The trial tokens from before online saving are dropped once, at the owner's request.
  if(!s.sy){s.days={};s.sh=null;s.sy=1}s.q={t:{},x:{},s:{},i:{},...s.q};
+ // Shifts are read once more, for their date (dd).
+ if(!s.dv){delete s.cs;s.dv=1}
  s.items.forEach((i,k)=>{if(i.o===undefined)i.o=k});
  if(s.sh&&!s.days[s.sh.d]?.t)s.sh=null;
  s.set={...DEF.set,...s.set};return s}
 function okT(t){return !!t&&Number.isInteger(t.n)&&Array.isArray(t.i)&&t.i.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&typeof x[2]==='number'&&typeof (x[3]||0)==='number'&&(x[5]===undefined||x[5]>0))}
 function okI(i){return !!i&&/^[a-z0-9]+$/.test(i.id)&&typeof i.n==='string'&&(i.r===undefined||(typeof i.r==='number'&&i.r>=0))&&(!i.m||/^[a-z0-9]+$/.test(i.m))&&(!i.h||/^\w+$/.test(i.h))&&(!i.hk||/^\w+\*0\.\d+$/.test(i.hk))&&(!i.p||/^(img\/[a-z]+\.jpg|data:image\/jpeg;base64,[A-Za-z0-9+\/=]+)$/.test(i.p))&&UN.includes(i.u)}
-function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>okI(i))&&!!s.days&&typeof s.days==='object'&&!!s.set&&(!s.sh||typeof s.sh.d==='string')&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k)&&d&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(okT):!!d.sum&&typeof d.sum==='object'))}
+function valid(s){return !!s&&s.v===1&&Array.isArray(s.items)&&s.items.every(i=>okI(i))&&!!s.days&&typeof s.days==='object'&&!!s.set&&(!s.sh||typeof s.sh.d==='string')&&Object.entries(s.days).every(([k,d])=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k)&&d&&(!d.dd||/^\d{4}-\d\d-\d\d$/.test(d.dd))&&Number.isInteger(d.last)&&(Array.isArray(d.t)?d.t.every(okT):!!d.sum&&typeof d.sum==='object'))}
 // Item list (table token_list): only the owner changes it, v orders the changes, q.i sends them. o = place in the list.
 const IF=['n','u','r','c','p','h','m','hk'];
 // A pack sold at a part of the Hisaab rate, e.g. 0.25 of a kilo of ghee: h is empty and hk = 'Hisaab item id*0.25'.
@@ -154,7 +156,9 @@ const cur=()=>S.sh?.d||'',ksort=(a,b)=>b.localeCompare(a,'en',{numeric:true}),ke
 function fixSh(s){const k=keysOf(s)[0];s.sh=k&&s.days[k].t&&!s.days[k].end?{d:k}:null}
 // Mark a shift as changed: u orders the changes of different devices, q.s sends it.
 function touch(s,k){const d=s.days[k];d.u=Math.max(Date.now(),(d.u||0)+1);s.q.s[k]=1}
-const shN=k=>pk(k.slice(0,10))+(k.length>10?' (shift '+k.slice(11)+')':'');
+// The date a shift counts for: its key, unless the server gives another one (token_shifts.day, kept in dd). Shifts of one date are numbered.
+const lb=k=>S.days[k]?.dd||k.slice(0,10),nth=k=>keys().filter(x=>lb(x)===lb(k)&&ksort(x,k)>0).length+1;
+const shN=k=>pk(lb(k))+(nth(k)>1?' (shift '+nth(k)+')':'');
 const lastAt=k=>{const d=S.days[k];return d?.t?d.t[d.t.length-1]?.at:d?.lt};
 const dt=t=>pk(today(new Date(t)))+' '+tm(t),span=k=>{const d=S.days[k];return !d?.at?'':dt(d.at)+' se '+(d.end?dt(d.end)+' tak':k===cur()?'ab tak':'')};
 const tm=t=>{const d=new Date(t),h=d.getHours();return (h%12||12)+':'+p2(d.getMinutes())+(h<12?' AM':' PM')};
@@ -228,14 +232,14 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
   if(rows.length)await post('token_list?on_conflict=id',rows,'resolution=merge-duplicates,');if(!change(s=>{for(const id of L)if(u[id]===undefined||s.items.find(i=>i.id===id)?.v===u[id])delete s.q.i[id]}))throw Error('full')}
  const get=async(tb,cols,cv)=>{const all=[];let f=cv?'&sa=gte.'+encodeURIComponent(new Date(Date.parse(cv)-6e4).toISOString()):'';
   for(;;){const a=await(await go1(tb+'?select='+cols+',sa&order=sa,id&limit=1000'+f)).json();all.push(...a);if(a.length<1000)return all;const z=a[a.length-1];f='&or='+encodeURIComponent('(sa.gt."'+z.sa+'",and(sa.eq."'+z.sa+'",id.gt."'+z.id+'"))')}};
- const [is,ds,ts]=await Promise.all([get('token_list','id,data,ord,off,u',S.ci),get('token_shifts','id,start_at,end_at,del,u',S.cs),get('tokens','id,shift,n,at,i,del',S.cv)]);
- const kOk=k=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k),nd=ds.filter(r=>kOk(r.id)&&(S.days[r.id]?.u||0)<r.u),nt=ts.filter(r=>{const D=S.days[r.shift],t=D?.t?.find(t=>t.id===r.id);return kOk(r.shift)&&okT(r)&&!D?.sum&&(!t||(r.del&&t.s!==-1))});
+ const [is,ds,ts]=await Promise.all([get('token_list','id,data,ord,off,u',S.ci),get('token_shifts','id,start_at,end_at,del,u,day',S.cs),get('tokens','id,shift,n,at,i,del',S.cv)]);
+ const kOk=k=>/^\d{4}-\d\d-\d\d(-\d+)?$/.test(k),newer=(D,r)=>(D?.u||0)<r.u||((D?.u||0)===r.u&&(D.dd||'')!==(r.day||'')),nd=ds.filter(r=>kOk(r.id)&&newer(S.days[r.id],r)),nt=ts.filter(r=>{const D=S.days[r.shift],t=D?.t?.find(t=>t.id===r.id);return kOk(r.shift)&&okT(r)&&!D?.sum&&(!t||(r.del&&t.s!==-1))});
  const ni=is.map(r=>({...r.data,id:r.id,o:r.ord,off:r.off,u:r.data?.u,v:r.u})).filter(i=>okI(i)&&(S.items.find(x=>x.id===i.id)?.v||0)<i.v);
  // The owner's first time with the shared list: what this device has and the server does not goes up.
  const seed=own()&&!S.io;
  if(!ME||(S.ok&&!nd.length&&!nt.length&&!ni.length&&!seed))return;const was=cur(),ih=items().map(hid).join();
  if(!change(s=>{const day=k=>s.days[k]||(s.days[k]={last:0,t:[]}),T=new Set();
-  for(const r of nd){const D=day(r.id);if((D.u||0)>=r.u)continue;D.at=r.start_at;if(r.end_at)D.end=r.end_at;else delete D.end;if(r.del)D.x=1;else delete D.x;D.u=r.u;delete s.q.s[r.id]}
+  for(const r of nd){const D=day(r.id);if(!newer(D,r))continue;if(kOk(r.day||''))D.dd=r.day;else delete D.dd;D.at=r.start_at;if(r.end_at)D.end=r.end_at;else delete D.end;if(r.del)D.x=1;else delete D.x;D.u=r.u;delete s.q.s[r.id]}
   for(const r of nt){const D=day(r.shift);if(!D.t)continue;const t=D.t.find(t=>t.id===r.id);if(!t)D.t.push({id:r.id,n:r.n,at:r.at,i:r.i,s:r.del||s.q.x[r.id]?-1:0});else if(r.del)t.s=-1;T.add(D)}
   for(const D of T)D.t.sort((a,b)=>a.at-b.at||a.n-b.n);
   for(const n of ni){const i=s.items.find(x=>x.id===n.id);if((i?.v||0)>=n.v)continue;
@@ -344,7 +348,7 @@ function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
 function del(id){if(!own())return;const k=vday;change(s=>{const t=live(s.days[k],id);if(t){t.s=-1;s.q.x[id]=k}});render();sync()}
 
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><div class="tiles"><p>Kul token <b>${r.c}</b></p><p>Kul raqam <b>${rs(r.a)}</b></p></div>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row ${hue(n)}"><span class="dot"></span><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b>${r.p[k]===undefined?'':`<span class="amt">${rs(r.p[k])}</span>`}</div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}${Object.entries(r.m).map(([k,o])=>{const [n]=k.split('|'),z=o.c??cnv(o),b=r.s[k]||0;return `<div class="row tot"><span class="g"><b>Kul ${esc(n)}</b><br><small class="mut">Chhote wale: ${o.q} (${rs(o.a)}) = ${z} ${esc(n)}${o.c===undefined?`, yaani ${rs(o.a)} ÷ ${Math.round(o.a/o.f)} = ${+o.f.toFixed(2)}`:', har shift ka jod'}</small></span><b class="no">${b} + ${z} = ${Math.round((b+z)*100)/100}</b></div>`}).join('')}</div>`;
- if(!S.days[vday])return pickS();const m=vday.slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
+ if(!S.days[vday])return pickS();const m=lb(vday).slice(0,7),M={c:0,s:{},a:0,m:{},p:{}};for(const k in S.days)if(lb(k).startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.p)M.p[i]=(M.p[i]||0)+r.p[i];for(const i in r.m){const o=M.m[i]||(M.m[i]={q:0,a:0,c:0});o.q+=r.m[i].q;o.a+=r.m[i].a;o.c+=cnv(r.m[i])}for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
  const x=(S.days[vday]?.t||[]).filter(t=>t.s===-1).length;
  return `${pickS()}${box('Shift '+shN(vday),sum(S.days[vday]))}<button class="go" onclick="prSum()">Shift ki summary print karein</button>${canBack(vday)?`<button class="b" style="width:100%;margin-top:8px" onclick="shOpen('${vday}')">Start Shift ghalti se dab gaya? Ye shift dobara kholein</button>`:''}${x?`<p class="mut">Delete kiye hue token: ${x} (ginti mein shamil nahi)</p>`:''}${box('Poora mahina '+m.slice(5)+'/'+m.slice(0,4),M)}`}
 
@@ -425,7 +429,7 @@ function sumLines(k){const r=sum(S.days[k]),d=S.days[k],L=[['Shuru',d.at?dt(d.at
  for(const x in r.m){const n=x.split('|')[0],z=cnv(r.m[x]);L.push(0,['Kul '+n,(r.s[x]||0)+' + '+z+' = '+Math.round(((r.s[x]||0)+z)*100)/100])}
  L.push(0,['Kul token',String(r.c)]);if(canc(k))L.push(['Delete token',String(canc(k))]);return{L,a:r.a}}
 function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)+'\n',{L,a}=sumLines(k);
- return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(k.slice(0,10))+'\n'+G+'!\x00'+(k.length>10?'SHIFT '+k.slice(11)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
+ return E+'@'+E+'a\x01'+E+'E\x01'+(S.set.shop?wrap(S.set.shop,W).join('\n')+'\n':'')+'SHIFT SUMMARY\n'+G+'!\x11'+pk(lb(k))+'\n'+G+'!\x00'+(nth(k)>1?'SHIFT '+nth(k)+'\n':'')+E+'E\x00'+hr+E+'a\x00'
   +L.map(x=>x?row(x[0],x[1],W)+'\n':hr).join('')+hr+E+'a\x01'+G+'!\x11'+wrap('Total: '+rs(a),W/2).join('\n')+'\n'+G+'!\x00'+(S.set.w===80?TAIL+G+'V\x42\x00':'\n\n\n\n')}
 function prSum(){const k=vday;if(!sys())return send(sumEsc(k),'Summary');const {L,a}=sumLines(k);
  $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i" style="font-size:16px;font-weight:400"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
