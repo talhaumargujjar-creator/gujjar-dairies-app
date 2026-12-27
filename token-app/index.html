@@ -13,9 +13,11 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bink);outline-offset:2px}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-header b{font-size:18px;display:block}header small{color:var(--mut)}
+header b{font-size:18px;display:block}header small{color:var(--mut)}header .b{font-size:15px;margin-left:auto}
+.login{max-width:440px;margin:24px auto}.err{color:var(--red);font-weight:600}.err:empty{display:none}
 .next{text-align:right;white-space:nowrap}.next strong{display:block;font-size:26px;line-height:1.1;color:var(--bink)}
 main{max-width:900px;margin:0 auto;padding:14px 14px calc(100px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
 nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;min-height:60px;background:none;border:0;color:var(--mut);font-weight:600}
 nav button[aria-current]{color:var(--bink);box-shadow:inset 0 3px var(--bink)}
@@ -64,7 +66,7 @@ input,select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px 
  .tk .t{border-top:1px dashed #000;font-size:32px;font-weight:700;padding-top:5px}
 }
 </style></head><body>
-<header><div><b id="shop"></b><small id="day"></small></div><div class="next"><small>Agla token</small><strong id="nx"></strong></div></header>
+<header><div><b id="shop"></b><small id="day"></small></div><button class="b" id="lo" onclick="logout()">Logout</button><div class="next" id="nxb"><small>Agla token</small><strong id="nx"></strong></div></header>
 <nav id="nav"></nav>
 <main id="m"></main><div id="msg" role="status"></div><div id="prt"></div>
 <script>
@@ -85,6 +87,30 @@ const pk=d=>d.split('-').reverse().join('/');
 const tm=t=>{const d=new Date(t),h=d.getHours();return (h%12||12)+':'+p2(d.getMinutes())+(h<12?' AM':' PM')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const $=id=>document.getElementById(id);
+// ---- Login: same accounts as the Hisaab app. Only the sign-in and the person's own role are read from the server.
+// After one sign-in the tablet keeps working offline; the role is checked again whenever there is internet.
+const SB='https://bpzlvcmbpyvcdzzzfsjr.supabase.co',SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwemx2Y21icHl2Y2R6enpmc2pyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2OTU4MDEsImV4cCI6MjEwODI3MTgwMX0.RhN86kL1oTBs5FS9eFWV6nT1hsTFK8PFQTsQTHzDNrc',MK='gdt_me';
+let ME=rdMe();
+function rdMe(){try{const m=JSON.parse(localStorage.getItem(MK));if(m&&typeof m.e==='string'&&['owner','staff'].includes(m.r)&&m.rt)return m}catch(e){}return null}
+const own=()=>ME?.r==='owner';
+function setMe(m){ME=m;m?localStorage.setItem(MK,JSON.stringify(m)):localStorage.removeItem(MK)}
+async function auth(g,b){const q=await fetch(SB+'/auth/v1/token?grant_type='+g,{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await q.json().catch(()=>({}));
+ if(!q.ok)throw Object.assign(Error(j.error_code||j.msg||'server'),{st:q.status,no:q.status===400||q.status===401||q.status===403});return j}
+async function roleOf(j){const q=await fetch(SB+'/rest/v1/members?select=role&user_id=eq.'+encodeURIComponent(j.user.id),{headers:{apikey:SK,Authorization:'Bearer '+j.access_token}});if(!q.ok)throw Error('server');return (await q.json())[0]?.role||'pending'}
+async function login(ev){ev.preventDefault();const b=$('lb'),er=t=>{$('le').textContent=t;b.disabled=false;b.textContent='Login karein'};b.disabled=true;b.textContent='Ruk jayein...';$('le').textContent='';
+ try{const e=$('em').value.trim().toLowerCase(),j=await auth('password',{email:e,password:$('pw1').value}),r=await roleOf(j);
+  if(r==='owner'||r==='staff'){setMe({e,r,rt:j.refresh_token});go('token')}
+  else er(r==='pending'?'Aap ke account ko owner ki manzoori chahiye (Hisaab App, Account, Staff).':'Is account ko Token App ki ijazat nahi.')
+ }catch(x){er(x.no?(x.message==='email_not_confirmed'?'Pehle apni email par aaya hua link dabayein.':'Email ya password ghalat hai.'):x.st===429?'Bohat dafa koshish hui. Thori der baad karein.':navigator.onLine?'Server se jawab nahi aaya, dobara karein.':'Pehli dafa login ke liye internet chahiye.')}}
+let ckT=0;async function check(){if(!ME||!navigator.onLine||Date.now()-ckT<6e5)return;ckT=Date.now();const rt=ME.rt;
+ try{const j=await auth('refresh_token',{refresh_token:rt});if(ME?.rt!==rt)return;setMe({...ME,rt:j.refresh_token});const r=await roleOf(j);if(!ME)return;
+  if(r!=='owner'&&r!=='staff')out1('Is account ki ijazat khatam ho gayi hai.');else if(r!==ME.r){setMe({...ME,r});go('token')}
+ }catch(x){const m=rdMe();if(x.no&&m&&m.rt===rt)out1('Dobara login karein.')}}
+function out1(t){setMe(null);cart={};render();say(t)}
+function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
+function vLogin(){return `<form class="card login" onsubmit="login(event)"><h2>Token App Login</h2><p class="mut">Wahi email aur password jo Hisaab App mein hai.</p>
+ <label for="em">Email</label><input id="em" type="email" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
+ <p class="err" id="le" role="alert"></p><button class="go" id="lb">Login karein</button><p class="mut">Naya account ya password bhool gaye? Ye Hisaab App ke login page se hota hai.</p></form>`}
 let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)}
 // A token line is [name, unit, quantity, rate]; the rate is frozen when the token is made.
 const qt=x=>x[2]+(x[1]==='ADAD'?'':' '+x[1]),line=x=>x[0]+' x '+qt(x);
@@ -96,7 +122,10 @@ function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=tod
 
 function render(){
  $('shop').textContent=S.set.shop||'GUJJAR DAIRIES';$('day').textContent=pk(today());$('nx').textContent=(S.days[today()]?.last||0)+1;
- $('nav').innerHTML=[['token','Token'],['list','List'],['hisaab','Ginti'],['set','Settings']].map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('');
+ $('nav').hidden=$('lo').hidden=$('nxb').hidden=!ME;
+ if(!ME){$('m').className='';$('m').innerHTML=vLogin();return}
+ if(!own()&&(tab==='hisaab'||tab==='set'))tab='token';
+ $('nav').innerHTML=[['token','Token'],['list','List'],...(own()?[['hisaab','Ginti'],['set','Settings']]:[])].map(([k,n])=>`<button onclick="go('${k}')" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('');
  $('m').className=tab==='token'?'tk1':'';$('m').innerHTML={token:vToken,list:vList,hisaab:vSum,set:vSet}[tab]()}
 function go(t){tab=t;edI=null;find='';vday=today();render();scrollTo(0,0)}
 
@@ -111,11 +140,11 @@ function vToken(){const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(
  ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}<br><b>${rs(ta(lt))}</b></span><button class="b" onclick="again('${lastNo.d}',${lt.n})">Dobara print</button></div>`:''}
  <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">Token</button></div>`}
 function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c===cat)&&i.n.toLowerCase().includes(f));
- return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`)}
+ return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${q?'on':''}" onclick="add('${i.id}')">${pic(i)}<span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
-function issue(){const its=items().filter(i=>cart[i.id]).map(i=>[i.n,i.u,cart[i.id],i.r]);if(!its.length)return;const d=today();
+function issue(){if(!ME)return;const its=items().filter(i=>cart[i.id]).map(i=>[i.n,i.u,cart[i.id],i.r]);if(!its.length)return;const d=today();
  const t=change(s=>{const D=s.days[d]||(s.days[d]={last:0,t:[]});const t={n:++D.last,at:Date.now(),i:its,s:0};D.t.push(t);return t});
  if(!t)return;cart={};find='';lastNo={d,n:t.n};render();out(t,S.set.cp,false)}
 function again(d,n){const t=S.days[d]?.t?.find(x=>x.n===n);if(t)out(t,1,true)}
@@ -124,8 +153,8 @@ function vList(){const D=S.days[vday],all=(D?.t||[]),L=all.filter(t=>!only||t.s=
  return `<label for="vd">Tareekh: ${pk(vday)}</label><input id="vd" type="date" value="${vday}" max="${today()}" onchange="if(this.value){vday=this.value;render()}">
  <p style="display:flex;gap:8px;margin-top:12px"><button class="b ${only?'':'on'}" onclick="only=false;render()">Sab (${all.length})</button><button class="b ${only?'on':''}" onclick="only=true;render()">Baqi (${all.filter(t=>t.s===0).length})</button></p>
  <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
- ${t.s===-1?'<span class="tag r1">Cancel</span>':`${t.s===1?`<button class="b on" onclick="st(${t.n},0)">✓ Diya hua</button>`:`<button class="b grn" onclick="st(${t.n},1)">De diya</button>`}<button class="b" onclick="again('${vday}',${t.n})">Print</button><button class="b red" onclick="if(confirm('Token ${t.n} cancel karna hai?'))st(${t.n},-1)">Cancel</button>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is din ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
-function st(n,v){change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
+ ${t.s===-1?'<span class="tag r1">Cancel</span>':`${t.s===1?`<button class="b on" onclick="st(${t.n},0)">✓ Diya hua</button>`:`<button class="b grn" onclick="st(${t.n},1)">De diya</button>`}<button class="b" onclick="again('${vday}',${t.n})">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} cancel karna hai?'))st(${t.n},-1)">Cancel</button>`:''}`}</div>`).join('')||`<p class="mut">${D?.sum?'Is din ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
+function st(n,v){if(v===-1&&!own())return;change(s=>{const t=s.days[vday].t.find(x=>x.n===n);t.s=v});render()}
 
 function vSum(){const box=(h,r)=>`<div class="card"><h2>${h}</h2><p>Kul token: <b>${r.c}</b> &nbsp; Kul raqam: <b>${rs(r.a)}</b></p>${Object.entries(r.s).map(([k,q])=>{const [n,u]=k.split('|');return `<div class="row"><span class="g">${esc(n)}</span><b>${q}${u==='ADAD'?'':' '+esc(u)}</b></div>`}).join('')||'<p class="mut">Kuch nahi.</p>'}</div>`;
  const m=vday.slice(0,7),M={c:0,s:{},a:0};for(const k in S.days)if(k.startsWith(m)){const r=sum(S.days[k]);M.c+=r.c;M.a+=r.a;for(const i in r.s)M.s[i]=Math.round(((M.s[i]||0)+r.s[i])*100)/100}
@@ -176,9 +205,9 @@ function escpos(t,cp,copy){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.r
 function rawPrint(t,cp,copy){location.href='intent:base64,'+btoa(escpos(t,cp,copy))+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
 
-addEventListener('storage',e=>{if(e.key===KEY){S=read();render()}});
-let cur=today();const tick=()=>{if(today()!==cur){if(vday===cur)vday=today();cur=today();if(tab!=='set')render()}};
-setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
-fold();render();navigator.storage?.persist?.();
+addEventListener('storage',e=>{if(e.key===KEY||e.key===MK){S=read();ME=rdMe();render()}});
+let cur=today();const tick=()=>{if(today()!==cur){if(vday===cur)vday=today();cur=today();if(ME&&tab!=='set')render()}};
+setInterval(()=>{tick();check()},30000);document.addEventListener('visibilitychange',()=>{tick();if(!document.hidden)check()});addEventListener('online',check);
+fold();render();check();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
