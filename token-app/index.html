@@ -253,7 +253,7 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
  fold();if(!S.days[vday]||vday===was)vday=cur()||keys()[0]||'';
  // Redraw only what cannot disturb someone who is typing or choosing items.
  if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh||(ni.length&&!$('qd').open&&document.activeElement?.id!=='sq')))||(tab==='set'&&ni.length&&!edI&&!$('nn').value&&!document.activeElement?.closest?.('input,select')))render();else head()}
-function out1(t){setMe(null);AT=null;cart={};render();say(t)}
+function out1(t){SP=null;spT0=0;setMe(null);AT=null;cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
 function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Shop: phone number ya naam. Owner: apni email.</p>
  <label for="em">Phone number, naam ya email</label><input id="em" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
@@ -342,7 +342,7 @@ function again(d,id){const t=live(S.days[d],id);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
 function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
- return `${pickS()}
+ return `<div id="spc">${spV()}</div>${pickS()}
  <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no tkn">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
  ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<span class="acts"><button class="b" onclick="again('${vday}','${t.id}')">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))del('${t.id}')">Delete</button>`:''}</span>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function del(id){if(!own())return;const k=vday;change(s=>{const t=live(s.days[k],id);if(t){t.s=-1;s.q.x[id]=k}});render();sync()}
@@ -399,8 +399,22 @@ function test(){out({n:88,at:Date.now(),i:[['Test Item','ADAD',2,150]]},1,false)
 // ---- Printer of the Android app (token-android/). It puts window.GDPrinter in the page and calls gdPr() on every change.
 const AP=window.GDPrinter,PS={none:'Printer nahi chuna',off:'Printer band hai ya door hai',wait:'Printer se connect ho raha hai...',on:'Printer connected',perm:'Bluetooth ki ijazat nahi mili',bt:'Bluetooth band hai',no:'Is tablet mein Bluetooth nahi'};
 let PR=AP?JSON.parse(AP.info()):null;
-function gdPr(o){PR=o;ptT();if(o.job!==undefined&&!o.ok)say((o.job?o.job+' ki parchi nahi nikli. ':'Parchi nahi nikli. ')+(PS[o.s]&&o.s!=='on'?PS[o.s]+'. ':'')+(o.job?'Printer theek kar ke Dobara print dabayein.':''),10000);if(tab==='prn'&&ME)render()}
-function ptT(){const e=$('pt');e.hidden=!AP||!ME;if(!AP)return;e.className=PR.s==='on'?'':'w';e.textContent=PR.s==='on'?'Printer':PR.s==='wait'?'Printer...':'Printer band'}
+function gdPr(o){PR=o;const n=/^Token (\d+)$/.exec(o.job||'');if(n)missed(+n[1],!o.ok);ptT();if(o.job!==undefined&&!o.ok)say((o.job?o.job+' ki parchi nahi nikli. ':'Parchi nahi nikli. ')+(PS[o.s]&&o.s!=='on'?PS[o.s]+'. ':'')+(o.job?'Printer theek kar ke Dobara print dabayein.':''),10000);if(tab==='prn'&&ME)render()}
+function ptT(){const e=$('pt'),p=mine()||!SP?null:spT();e.hidden=!ME||(!AP&&!p);if(e.hidden)return;if(p){e.className=p[0]?'':'w';e.textContent=p[1];return}e.className=PR.s==='on'?'':'w';e.textContent=PR.s==='on'?'Printer':PR.s==='wait'?'Printer...':'Printer band'}
+// ---- The shop's printer, seen from elsewhere. A device with a printer tells its state (at once when it changes, else every minute)
+// and which tokens of this shift did not print; a device without one shows that. gdt_pm = {i: this device, k: shift, m: [numbers]}.
+const PM='gdt_pm',mine=()=>!!(AP&&PR.addr);let SP=null,prG='',prT=0,spT0=0;
+function rdPm(){let o;try{o=JSON.parse(localStorage.getItem(PM))}catch(e){}if(!o||!/^[a-z0-9]{8,30}$/.test(o.i)||!Array.isArray(o.m))o={i:Math.random().toString(36).slice(2).padEnd(8,'0').slice(0,12),k:'',m:[]};if(o.k!==cur()){o.k=cur();o.m=[]}return o}
+function missed(n,no){const o=rdPm();o.m=o.m.filter(x=>x!==n);if(no)o.m.push(n);try{localStorage.setItem(PM,JSON.stringify(o))}catch(e){}}
+async function rpc(f,b){const j=await tok(),q=await ft(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+j.access_token,'Content-Type':'application/json'},body:JSON.stringify(b||{})});if(!q.ok)throw Error('server');return q}
+async function prTell(){if(!ME||!mine()||document.hidden||!navigator.onLine)return;const o=rdPm(),t=(S.days[cur()]?.t||[]).filter(t=>t.s!==-1).map(t=>t.n),b={i:o.i,st:PR.s==='wait'?'off':PR.s,nm:PR.name||'',sh:o.k,ms:o.m.filter(n=>t.includes(n)).slice(-50)},g=JSON.stringify(b);
+ if(g===prG&&Date.now()-prT<55000)return;prG=g;prT=Date.now();try{localStorage.setItem(PM,JSON.stringify(o));await rpc('token_printer_set',b)}catch(e){prT-=40000;prG=prG===g?g:''}}
+async function prAsk(f){if(!ME||mine()||document.hidden||!navigator.onLine||(!f&&Date.now()-spT0<20000))return;spT0=Date.now();try{const a=await(await rpc('token_printer_get')).json();if(!ME)return;SP=a[0]?{...a[0],t0:Date.now()}:null;ptT();const c=$('spc');if(c)c.innerHTML=spV()}catch(e){}}
+// [fine?, short text]. No news for three minutes: the tablet's app is not open or it has no internet.
+function spT(){const old=SP.age*1000+Date.now()-SP.t0>18e4,m=SP.shift===cur()?SP.miss.length:0;return old?[0,'Dukaan ke tablet se rabta nahi']:SP.s!=='on'?[0,'Dukaan ka printer band']:m?[0,'Dukaan: '+m+' parchi reh gayi']:[1,'Dukaan ka printer']}
+function spV(){if(!SP||mine())return '';const p=spT(),m=SP.shift===cur()?SP.miss:[],old=p[1].includes('rabta');
+ return `<div class="card"><b>Dukaan ka printer</b><div class="pst ${p[0]||(SP.s==='on'&&!old)?'ok':''}"><b>${old?'Tablet se rabta nahi':esc(PS[SP.s]||'')}</b><span>${old?'Tablet par app band hai ya internet nahi. ':''}Aakhri khabar: ${dt(SP.at)}</span></div>${m.length?`<p class="err">Ye parchi nahi nikli: Token ${m.map(Number).sort((a,b)=>a-b).join(', ')}. Tablet par List se Print dabayein.</p>`:old?'':'<p class="mut">Is shift ki koi parchi nahi ruki.</p>'}</div>`}
+setInterval(()=>{prTell();prAsk();if(SP)ptT()},5000);
 function vPrn(){const L=JSON.parse(AP.paired()).sort((a,b)=>b.p-a.p),s=S.set,o=(v,n)=>`<option value="${v}" ${v===s.w?'selected':''}>${n}</option>`,fix=PR.s==='perm'||PR.s==='bt';
  return `<div class="card"><h2>Manage Printer</h2><div class="pst ${PR.s==='on'?'ok':''}"><b>${PS[PR.s]||''}</b>${PR.name?`<span>${esc(PR.name)}</span>`:''}</div>
  ${fix?`<button class="go" onclick="AP.fix()">${PR.s==='bt'?'Bluetooth on karein':'Ijazat dein'}</button>`:PR.s==='off'?'<p class="mut">Printer on karein, app khud connect ho jayegi. Agar koi doosri app isi printer se judi ho to usay band karein.</p><button class="go" onclick="AP.connect()">Abhi connect karein</button>':PR.s==='on'?'<button class="go" onclick="test()">Test parchi nikalein</button>':''}</div>
@@ -440,8 +454,8 @@ function send(x,job){if(AP)return AP.print(job||'',btoa(x));if(noBT)return say('
 function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
 
 addEventListener('storage',e=>{if(e.key===KEY||e.key===MK){if(e.key===MK)AT=null;S=read();ME=rdMe();render()}});
-setInterval(check,30000);setInterval(()=>{if(!document.hidden)sync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(AP)gdPr(JSON.parse(AP.info()));sync();check()}});addEventListener('online',()=>{sync();check()});addEventListener('offline',syT);
-fold();go('token');sync();check();navigator.storage?.persist?.();
+setInterval(check,30000);setInterval(()=>{if(!document.hidden)sync()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(AP)gdPr(JSON.parse(AP.info()));sync();check();prAsk(1)}});addEventListener('online',()=>{sync();check()});addEventListener('offline',syT);
+fold();go('token');sync();check();prTell();prAsk(1);navigator.storage?.persist?.();
 // The page opens from the saved copy (sw.js). When a newer version has been saved, show it as soon as nobody is in the middle of something.
 if('serviceWorker'in navigator){const sw=navigator.serviceWorker;let had=!!sw.controller,nv=false,last=Date.now();
  for(const e of['pointerdown','keydown'])addEventListener(e,()=>{last=Date.now()},true);

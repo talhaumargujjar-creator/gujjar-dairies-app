@@ -825,3 +825,32 @@ grant select, insert, update on public.token_list to authenticated;
 
 -- ---- Token App: the date a shift counts for, when it is not the date it was started (started after midnight, say).
 alter table public.token_shifts add column if not exists day text check (day ~ '^\d{4}-\d\d-\d\d$');
+
+-- ---- Token App: how the shop's printer is doing, told by the tablet about once a minute, so the owner sees it from home.
+-- One row per device that has a printer; miss = numbers of the tokens of that shift whose slip did not print.
+create table if not exists public.token_printer (
+  id text primary key check (id ~ '^[a-z0-9]{8,30}$'),
+  s text not null check (s in ('on','off','bt','perm','no','none')),
+  name text not null default '' check (length(name) <= 60),
+  shift text not null default '' check (length(shift) <= 20),
+  miss int[] not null default '{}' check (cardinality(miss) <= 50),
+  sa timestamptz not null default clock_timestamp(), by uuid
+);
+alter table public.token_printer enable row level security;
+revoke all on public.token_printer from anon, authenticated;
+create or replace function public.token_printer_set(i text, st text, nm text, sh text, ms int[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.token_role() is null then raise exception 'not allowed' using errcode = '42501'; end if;
+  insert into public.token_printer as p (id, s, name, shift, miss, sa, by) values (i, st, left(nm, 60), sh, ms, clock_timestamp(), auth.uid())
+  on conflict (id) do update set s = excluded.s, name = excluded.name, shift = excluded.shift, miss = excluded.miss, sa = excluded.sa, by = excluded.by;
+end $$;
+create or replace function public.token_printer_get() returns table (s text, name text, shift text, miss int[], age int, at bigint)
+language sql stable security definer set search_path = '' as $$
+  select p.s, p.name, p.shift, p.miss, extract(epoch from now() - p.sa)::int, (extract(epoch from p.sa) * 1000)::bigint
+  from public.token_printer p where public.token_role() is not null order by p.sa desc limit 1
+$$;
+revoke all on function public.token_printer_set(text, text, text, text, int[]) from public, anon;
+revoke all on function public.token_printer_get() from public, anon;
+grant execute on function public.token_printer_set(text, text, text, text, int[]) to authenticated;
+grant execute on function public.token_printer_get() to authenticated;
