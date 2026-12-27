@@ -306,7 +306,7 @@ function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
 function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
  const t=change(s=>{if(!s.sh)return 0;d=s.sh.d;const D=s.days[d];const at=Date.now(),t={id:at.toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0'),n:D.last=nextN(D),at,i:its,s:0};D.t.push(t);s.q.t[t.id]=d;return t});
- if(!t)return render();cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false)}
+ if(!t)return render();cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false);if(noBT&&S.set.pm!=='sys')say('Token '+t.n+' save ho gaya. Parchi sirf Android tablet se nikalti hai.')}
 function again(d,id){const t=live(S.days[d],id);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
@@ -387,7 +387,9 @@ function sumEsc(k){const W=S.set.w===80?48:32,E='\x1b',G='\x1d',hr='-'.repeat(W)
 function prSum(){const k=vday;if(S.set.pm!=='sys')return send(sumEsc(k));const {L,a}=sumLines(k);
  $('prt').innerHTML=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}<br>SHIFT SUMMARY<br>${shN(k)}</div>${L.map(x=>x?`<div class="i" style="font-size:16px;font-weight:400"><div><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div></div>`:'<div class="l"></div>').join('')}<div class="t">Total: ${rs(a)}</div></div>`;window.print()}
 function rawPrint(t,cp,copy){send(escpos(t,cp,copy))}
-function send(x){location.href='intent:base64,'+btoa(x)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
+// RawBT exists only on Android. Not tested as "is Android", because Android tablets often present themselves as desktop Linux.
+const noBT=/iPhone|iPad|iPod|Macintosh|Windows/.test(navigator.userAgent);
+function send(x){if(noBT)return say('Parchi sirf dukaan ke Android tablet se nikalti hai.');location.href='intent:base64,'+btoa(x)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 function sysPrint(t,cp,copy){let h='';for(let c=1;c<=cp;c++)h+=`<div class="tk" style="width:${S.set.w===80?72:48}mm"><div class="s">${esc(S.set.shop)}${c>1?'<br>DUKAAN KI PARCHI':''}${copy?'<br>DOBARA PRINT':''}</div><div class="n">Token: ${t.n}</div><div class="l">Date: ${stamp(t)}</div><div class="l">ORDERED ITEMS</div><div class="l">${t.i.map(x=>`<div class="i">${esc(x[0])}<div><span>${x[3]||0} x ${qt(x)}</span><span>${rs(la(x))}</span></div></div>`).join('')}</div><div class="t">Total: ${rs(ta(t))}</div></div>`;$('prt').innerHTML=h;window.print()}
 
 addEventListener('storage',e=>{if(e.key===KEY||e.key===MK){if(e.key===MK)AT=null;S=read();ME=rdMe();render()}});
