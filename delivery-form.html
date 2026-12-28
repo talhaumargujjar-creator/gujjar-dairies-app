@@ -6,7 +6,7 @@
 <title>Delivery ka Register</title>
 <style>
 /* Printable daily home-delivery register: one line per customer in the same order as the app's Delivery
-   "Line se entry", so the person entering it in the app goes down the page customer by customer. */
+   "Roz ki entry", so the person entering it in the app goes down the page customer by customer. */
 :root{--ink:#111;--line:#333;--soft:#eef1f7;--blue:#2e4791}
 *{box-sizing:border-box}
 html,body{margin:0;background:#e9ecf2;color:var(--ink);font:12px/1.25 Arial,Helvetica,sans-serif}
@@ -42,7 +42,7 @@ td.kb{text-align:center;font-size:9px;font-weight:700}
 </style>
 </head>
 <body>
-<div class="bar"><button onclick="print()">🖨 Chhapein / PDF save karein</button><p>Ye roz ki home delivery ka register hai. Delivery wala bhai har customer ki line mein likhe, phir app ke Delivery → "Line se entry" mein isi tarteeb se entry karein.</p></div>
+<div class="bar"><button onclick="print()">🖨 Chhapein / PDF save karein</button><p>Ye roz ki home delivery ka register hai. Delivery wala bhai har customer ki line mein likhe, phir app ke Delivery → "Roz ki entry" mein isi tarteeb se entry karein.</p></div>
 <div id="out"></div>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
