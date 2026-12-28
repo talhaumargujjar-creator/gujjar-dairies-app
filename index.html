@@ -1564,23 +1564,47 @@ const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMil
 const zeroMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&e.del&&e.q!==''&&e.q!=null&&n(e.q)===0);
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
 // Roz wale (owner, 25/12): only the two-days-without line (yesterday and today), never "kal bhi diya".
-function altW(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
+// altS: which case this customer is on the chosen day. k 'y' = given on a day it should not be, 'n' = not given for too long, null = fine.
+function altS(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return null;const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id));
+ return t&&hit&&f0!=='d'?{k:'y',g,P,hit}:!t&&!hit&&zeroMilk(date,c.id)?{k:'n',g,P}:null}
+function altW(c){const x=altS(c);if(!x)return '';const {g,P,hit}=x,w=FRS[frOf(c)].replace('chhor','chhor kar');
  // Once the reason is written the red line goes and the note shows in its place, with ✎ to change it (owner, 25/12);
  // the next day is a new day, so the red line comes back if the pattern is broken again.
  const nt=dnote(date,c.id),ed=NGE.has(c.id),noteV=l=>`<span class="fwnote">📝 ${l}: <b>${esc(nt)}</b> <button class="fwe" onclick="ngwEdit('${c.id}')" aria-label="Note badlein">✎ Badlein</button></span>`;
- if(t&&hit&&f0!=='d'){if(nt&&!ed)return noteV('Lagataar diya');
+ if(x.k==='y'){if(nt&&!ed)return noteV('Lagataar diya');
   return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>${ngwV(c,NGY,'Kyun diya? Wajah likhein')}`}
- if(!t&&!hit&&zeroMilk(date,c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
+ if(nt&&!ed)return noteV('Doodh nahi gaya');
   return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c,NGW,'Kyun nahi gaya? Wajah likhein')}`}
- return ''}
 // Quick reasons for the day's note: why the milk did not go, or why it went on a day it should not have.
 const NGW=['Ghar band tha','Customer ne mana kiya','Bahar gaye hue hain','Rider nahi gaya','Doodh kam tha'];
 const NGY=['Customer ne khud manga','Mehmaan aaye hue hain','Ab roz lete hain','Ghalti se likha'];
 const NGE=new Set();
-const ngwV=(c,L,ph)=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" value="${esc(nt)}" placeholder="${ph}" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: ${ph}">
+const ngwV=(c,L,ph)=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" id="fw_${c.id}" value="${esc(nt)}" placeholder="${ph}" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: ${ph}">
  <div class="qc">${L.map(w=>`<button${nt===w?' aria-pressed="true"':''} onclick="ngwSet('${c.id}','${w}')">${w}</button>`).join('')}</div></div>`};
 const ngwSet=(c,v)=>{NGE.delete(c);$('#fr_'+c)?fnote(c,v):setNote(c,v)};
-const ngwEdit=c=>{NGE.add(c);if($('#fr_'+c))fredraw(c);else render();const x=document.querySelector(`#fr_${c} .fwhy input`)||document.querySelector('.fwhy input');if(x)x.focus()};
+const ngwEdit=c=>{NGE.add(c);if($('#fr_'+c))fredraw(c);else render();const x=document.getElementById('fw_'+c);if(x)x.focus()};
+// ---- Rider se poochein (owner, 28/12): every customer with a red line or its note on the chosen day, as one message the
+// owner copies to the rider. The rider answers by number, so a customer keeps its number when others get their reason.
+let askAll=false;
+function askRows(){let no=0;const R=S.dl.cs.filter(c=>!c.off||dlines(date,c.id).length||zeroMilk(date,c.id)).sort(byDl).map(c=>({c,x:altS(c),nt:dnote(date,c.id)})).filter(r=>r.x);
+ return [...R.filter(r=>r.x.k==='n'),...R.filter(r=>r.x.k==='y')].map(r=>({...r,no:++no}))}
+function askText(){const R=askRows().filter(r=>askAll||!r.nt),dm=d=>pk(d).slice(0,5);
+ // Name, address below it, then what happened and the question (owner, 28/12).
+ const W=['Kal','Parson'],T=date===tz()?'aaj':'us din',D=i=>date===tz()?`${W[i]} (${dm(addDay(date,-1-i))})`:dm(addDay(date,-1-i));
+ const say=r=>{const N=r.x.P.map((d,i)=>i);if(r.x.k==='n')return `${N.map(D).join(' aur ')} bhi doodh nahi gaya, ${T} (${dm(date)}) bhi nahi gaya. Kyun nahi gaya?`;
+  return `${N.filter(i=>gaveMilk(r.x.P[i],r.c.id)).map(D).join(' aur ')} bhi doodh diya tha, ${T} (${dm(date)}) bhi diya. Ye ${FRS[frOf(r.c)].replace('chhor','chhor kar')} wala hai. Kyun diya?`};
+ const line=r=>`${r.no}. *${r.c.name}*${r.c.addr?'\n'+r.c.addr:''}\n${say(r)}${r.nt?`\nWajah: ${r.nt}`:''}`;
+ const sec=(k,h)=>{const L=R.filter(r=>r.x.k===k);return L.length?`\n\n*${h}*\n`+L.map(line).join('\n\n'):''};
+ return `*Gujjar Dairies — ${pk(date)}*\nIn customers ki wajah batayein. Number likh kar jawab dein, jaise: ${R[0]?R[0].no:1} ghar band tha`+sec('n','DOODH NAHI GAYA, kyun?')+sec('y','LAGATAAR DOODH GAYA, kyun?')}
+async function askCopy(b){const t=$('#askt');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
+ b.textContent=ok?'✓ Copy ho gaya, ab rider ko paste karein':'Copy nahi hua, upar message daba kar copy karein'}
+function askV(){const R=askRows(),left=R.filter(r=>!r.nt).length,show=askAll?R.length:left;
+ if(!R.length)return `<div class="card"><h3>Rider se poochein</h3><p class="hint" style="margin-top:6px">${pk(date)} ko koi laal line nahi. Jis customer ka doodh lagataar na jaye (aaj 0 likha ho) ya chhor kar wale ko lagataar chala jaye, wo yahan khud aa jayega.</p></div>`;
+ return `<div class="card"><h3>Rider se poochein</h3><p class="hint" style="margin:4px 0 8px">${pk(date)}: ${R.length} customers, ${left} ki wajah baqi. Message copy karke rider ko bhejein, wo number ke saath jawab dega, phir neeche wajah likh dein.</p>
+ <div class="chips">${[[false,`Sirf baqi (${left})`],[true,`Sab (${R.length})`]].map(([v,l])=>`<button class="chip" aria-pressed="${askAll===v}" onclick="askAll=${v};render()">${l}</button>`).join('')}</div>
+ ${show?`<textarea id="askt" readonly rows="10" style="width:100%;font-size:15px" aria-label="Rider ka message">${esc(askText())}</textarea>
+ <button class="btn full" style="margin-top:10px" onclick="askCopy(this)">Message copy karein</button><button class="btn ghost full" style="margin-top:8px" onclick="wa(askText())">WhatsApp par bhejein</button>`:'<p class="hint">Sab ki wajah likhi ja chuki hai ✓</p>'}</div>
+ <div class="card" style="padding:4px 12px">${R.map(r=>`<div class="rrow"><div><b>${r.no}. ${esc(r.c.name)}</b> ${frTag(r.c)}</div>${r.c.addr?`<div class="hint">${esc(r.c.addr)}</div>`:''}${altW(r.c)}</div>`).join('')}</div>`}
 function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),w=altW(c),nt=w.includes('fwhy')||w.includes('fwnote')?'':dnote(date,c.id),a=lamt(c.id);
  return w+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
@@ -1611,8 +1635,9 @@ function fnote(c,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e=
 // Focus the milk box of the line after customer c.
 function fnext(c){const L=[...document.querySelectorAll('.fq')],i=L.findIndex(x=>x.dataset.c===c),x=L[i+1];if(x){x.focus();x.select();x.scrollIntoView({block:'center'})}}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('fq'))return;e.preventDefault();fnext(e.target.dataset.c)});
-function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()?[['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
+function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()?[['ask','Rider se poochein'],['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
  if(own()&&dv==='bill')return top+(bc&&cst(bc)?billV(bc):billsV());
+ if(own()&&dv==='ask')return top+askV();
  if(dv==='rider')return top+(custs().length?riderV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(own()&&dv==='route')return top+(custs().length?routeV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(!custs().length)return top+`<div class="card"><h3>Abhi koi customer nahi</h3><p class="hint" style="margin-top:6px">${own()?'"Bill aur wasooli" mein neeche "Naya customer" se customer add karein.':'Owner customers add karega, phir yahan nazar aayenge.'}</p></div>`;
