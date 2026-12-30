@@ -157,8 +157,6 @@ input[type=tel],input[type=month]{width:100%;min-height:48px;padding:10px 12px;b
 .tabs button:first-child:nth-last-child(n+8),.tabs button:first-child:nth-last-child(n+8)~button{font-size:9.5px;letter-spacing:-.3px}
 .tabs button[data-k=prd]{flex-grow:1.35}
 .tabs i{width:44px;max-width:100%}
-.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%;border:0;background:none;padding:0;text-align:left;line-height:1.3}
-.dh b{font-size:16px}
 .qi{width:84px!important;min-height:44px!important;text-align:center;padding:6px!important}
 .frow{border-bottom:1px solid var(--line);padding:8px 0}
 .frow:last-child{border-bottom:0}
@@ -1465,7 +1463,7 @@ function emAdd(nm0){const nm=nkey(nm0||$('#enm').value);if(!nm){alert('Naam likh
 // Report
 // Delivery: what the delivery man took to each customer today (any role), and for the owner the monthly bills,
 // wasooli and WhatsApp/PDF bill. Replaces the Milk Delivery Bill sheet.
-let dv='day',dOpen=null,dq='',dflt='all',bc=null,bm=null,bq='';
+let dv='day',dq='',dflt='all',bc=null,bm=null,bq='';
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const ymOf=d=>d.slice(0,7),monName=ym=>MON[+ym.slice(5)-1]+' '+ym.slice(0,4);
 const cst=id=>S.dl.cs.find(c=>c.id===id);
@@ -1497,7 +1495,6 @@ const dlines=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).filter(([i,e])=>!e.de
 const dnote=(d,c)=>{const e=((S.dl.d[d]||{})[c]||{})._note;return e&&!e.del?e.n||'':''};
 const iname=id=>id==='_amt'?'Sheet wali raqam':(itm(id)||{name:'?'}).name;
 const isMilk=id=>/\bMILK$/i.test(iname(id));
-const dsumTxt=L=>L.map(([i,e])=>i==='_amt'?'Rs '+f(n(e.a)):iname(i)+' '+fq(n(e.q))).join(' · ');
 function dstatsV(){const C=custs(),done=C.filter(c=>dlines(date,c.id).length).length,V=dday(date),milk=Object.entries(V.q).filter(([i])=>isMilk(i)).reduce((s,[,v])=>s+v,0);
  return `<div class="stat"><span>Customers</span><b>${done} / ${C.length}</b></div><div class="stat"><span>Doodh (litre)</span><b>${fq(milk)}</b></div>`+
   `<div class="stat"><span>Raqam</span><b>${f(V.sale)}</b></div>`}
@@ -1507,22 +1504,6 @@ function favs(c){const N={},G=MEMO.fav||(MEMO.fav={});
  for(const C of Object.values(S.dl.d)){const L=C[c];if(L)for(const [i,e] of Object.entries(L))if(!e.del&&i[0]!=='_')N[i]=(N[i]||0)+1}
  const milk=act().filter(it=>isMilk(it.id)).slice(0,1).map(it=>it.id),top=O=>Object.keys(O).sort((a,b)=>O[b]-O[a]);
  return [...new Set([...top(N),...milk,...top(G)])].filter(i=>itm(i)&&!itm(i).off).slice(0,6)}
-function lastDay(c,d){for(const x of Object.keys(S.dl.d).filter(x=>x<d).sort().reverse())if(dlines(x,c).some(([i])=>i!=='_amt'))return x;return null}
-function dcard(c){const L=dlines(date,c.id),open=dOpen===c.id,nt=dnote(date,c.id),aw=altW(c);
- let h=`<div class="card item${L.length?' done':''}"><button class="dh" onclick="dOpen=dOpen==='${c.id}'?null:'${c.id}';render()" aria-expanded="${open}"><span style="min-width:0"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<br><span class="hint">${esc(c.addr)}</span>`:''}</span><span class="tag">${open?'Band karein':L.length?'✓ Badlein':'Likhein ›'}</span></button>
- <p class="hint" style="margin-top:4px">${uqTxt(c)?`Doodh jata hai: <b>${uqTxt(c)}</b><br>`:''}${L.length?esc(dsumTxt(L)):zeroMilk(date,c.id)?'Doodh: 0 (aaj nahi gaya)':'Aaj abhi kuch nahi likha'}${nt&&!aw.includes('fwnote')?`<br>Note: ${esc(nt)}`:''}</p>${aw}`;
- if(!open)return h+'</div>';
- h+=L.map(([i,e])=>{const qid=`q${c.id}_${i}`;
-  if(i==='_amt')return `<div class="row"><span>Sheet wali raqam</span><span>${own()?`<input type="number" inputmode="decimal" class="qi" id="${qid}" value="${e.a}" onchange="setD('${c.id}','_amt',this.value)" aria-label="Raqam">`:f(n(e.a))}</span></div>`;
-  return `<div class="row"><label for="${qid}" style="min-width:0">${esc(iname(i))}</label><span><input type="number" inputmode="decimal" class="qi" id="${qid}" value="${e.q}" onchange="setD('${c.id}','${i}',this.value)"><span class="hint" style="min-width:62px;text-align:right">Rs ${f(damt(i,e,c.id))}</span><button class="x" onclick="setD('${c.id}','${i}','')" aria-label="${esc(iname(i))} hatayen">✕</button></span></div>`}).join('');
- const F=favs(c.id).filter(i=>!L.some(([j])=>j===i)),lp=!L.length&&lastDay(c.id,date);
- if(lp)h+=`<button class="btn full" style="margin-top:10px" onclick="copyD('${c.id}','${lp}')">Pichli dafa jaisa (${pk(lp)}): ${esc(dsumTxt(dlines(lp,c.id).filter(([i])=>i!=='_amt')))}</button>`;
- return h+`<div class="qc">${F.map(i=>`<button onclick="addD('${c.id}','${i}')">+ ${esc(iname(i))}</button>`).join('')}${gaveMilk(date,c.id)||zeroMilk(date,c.id)?'':`<button onclick="putD('${c.id}','${milkOf(c.id)}','0');render()">Doodh 0 (nahi gaya)</button>`}</div>
- <select style="margin-top:8px" onchange="if(this.value)addD('${c.id}',this.value)" aria-label="Aur item"><option value="">+ Aur item chunein</option>${act().map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select>
- <input type="text" style="margin-top:8px" value="${esc(nt)}" placeholder="Note (agar ho), jaise: ghar band tha" onchange="setNote('${c.id}',this.value)" aria-label="${esc(c.name)}: note">
- <p class="hint" style="margin-top:8px">Doodh litre mein likhein (jaise 1.5). Bread, anday wagaira ginti mein. Doodh nahi gaya to 0 likhein (laal line aur wajah ke liye).</p></div>`}
-function dlistV(){const s=dq.toLowerCase(),C=ecusts().filter(c=>(c.name+' '+(c.addr||'')).toLowerCase().includes(s)&&(dflt==='all'||(dflt==='done')===(dlines(date,c.id).length>0)));
- return (dOld?regGroup(C,dcard):C.map(dcard).join(''))||`<p class="hint" style="text-align:center;padding:20px">${dflt==='left'?'Sab customers ho gaye ✓':'Koi customer nahi mila.'}</p>`}
 // Rate is fixed on the owner's phone when first written; on other phones the server fills it in.
 function putD(c,i,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e=L[i]||(L[i]={q:'',r:'',a:'',del:false,u:0});v=String(v).trim();
  // A line that was empty or removed takes today's customer rate again; only a live line keeps the rate it was written at.
@@ -1530,12 +1511,9 @@ function putD(c,i,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e
  e.del=v===''||!n(v);e.u=now();mark('dv:'+date+'|'+c+'|'+i)}
 function setNote(c,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e=L._note||(L._note={n:'',del:false,u:0});v=v.trim();
  e.n=v;e.del=!v;e.u=now();mark('dv:'+date+'|'+c+'|_note');render()}
-function setD(c,i,v){if(n(v)<0){alert('Minus mat likhein.');render();return}putD(c,i,v);render()}
-function addD(c,i){const e=((S.dl.d[date]||{})[c]||{})[i];if(!e||e.del)putD(c,i,1);render();const x=document.getElementById(`q${c}_${i}`);if(x){x.focus();x.select()}}
-function copyD(c,from){dlines(from,c).forEach(([i,e])=>{if(i!=='_amt')putD(c,i,e.q)});render()}
 // Line-wise entry like the sheet: one milk box (litre) per customer, Enter goes to the next customer.
 // "+" opens a small panel for bread, dahi or any other item on that line.
-let dmode='line',fOpen=null;
+let fOpen=null;
 // Roz ki entry order (owner): new = roz wale first in groups; old = the plain register order, for registers printed before the change. Kept on this phone.
 // Roz ki entry order (owner, 17/12): Route = the new one list; Purana register = the registers printed before the route
 // (roz first, then ek din chhor kar, do din chhor kar, kabhi kabhi, each by the old place cs.ro, with headings). Kept on this phone.
@@ -1564,23 +1542,47 @@ const gaveMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMil
 const zeroMilk=(d,c)=>Object.entries((S.dl.d[d]||{})[c]||{}).some(([i,e])=>isMilk(i)&&e.del&&e.q!==''&&e.q!=null&&n(e.q)===0);
 // Do din chhor kar (t) the same way over two days: given today and on one of the last two days, or none in three days.
 // Roz wale (owner, 25/12): only the two-days-without line (yesterday and today), never "kal bhi diya".
-function altW(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return '';const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id)),w=FRS[frOf(c)].replace('chhor','chhor kar');
+// altS: which case this customer is on the chosen day. k 'y' = given on a day it should not be, 'n' = not given for too long, null = fine.
+function altS(c){const f0=frOf(c),g={d:1,a:1,t:2}[f0];if(!g)return null;const t=gaveMilk(date,c.id),P=[1,2].slice(0,g).map(i=>addDay(date,-i)),hit=P.find(d=>gaveMilk(d,c.id));
+ return t&&hit&&f0!=='d'?{k:'y',g,P,hit}:!t&&!hit&&zeroMilk(date,c.id)?{k:'n',g,P}:null}
+function altW(c){const x=altS(c);if(!x)return '';const {g,P,hit}=x,w=FRS[frOf(c)].replace('chhor','chhor kar');
  // Once the reason is written the red line goes and the note shows in its place, with ✎ to change it (owner, 25/12);
  // the next day is a new day, so the red line comes back if the pattern is broken again.
  const nt=dnote(date,c.id),ed=NGE.has(c.id),noteV=l=>`<span class="fwnote">📝 ${l}: <b>${esc(nt)}</b> <button class="fwe" onclick="ngwEdit('${c.id}')" aria-label="Note badlein">✎ Badlein</button></span>`;
- if(t&&hit&&f0!=='d'){if(nt&&!ed)return noteV('Lagataar diya');
+ if(x.k==='y'){if(nt&&!ed)return noteV('Lagataar diya');
   return `<span class="fwarn">⚠ ${hit===P[0]?'Kal':'Parson'} (${pk(hit)}) bhi diya tha, ye ${w} wala customer hai</span>${ngwV(c,NGY,'Kyun diya? Wajah likhein')}`}
- if(!t&&!hit&&zeroMilk(date,c.id)){if(nt&&!ed)return noteV('Doodh nahi gaya');
+ if(nt&&!ed)return noteV('Doodh nahi gaya');
   return `<span class="fwarn">⚠ ${g===1?`Kal (${pk(P[0])}) bhi nahi diya tha, 2 din se doodh nahi gaya`:`Kal aur parson bhi nahi diya tha, 3 din se doodh nahi gaya`}</span>${ngwV(c,NGW,'Kyun nahi gaya? Wajah likhein')}`}
- return ''}
 // Quick reasons for the day's note: why the milk did not go, or why it went on a day it should not have.
 const NGW=['Ghar band tha','Customer ne mana kiya','Bahar gaye hue hain','Rider nahi gaya','Doodh kam tha'];
 const NGY=['Customer ne khud manga','Mehmaan aaye hue hain','Ab roz lete hain','Ghalti se likha'];
 const NGE=new Set();
-const ngwV=(c,L,ph)=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" value="${esc(nt)}" placeholder="${ph}" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: ${ph}">
+const ngwV=(c,L,ph)=>{const nt=dnote(date,c.id);return `<div class="fwhy"><input type="text" id="fw_${c.id}" value="${esc(nt)}" placeholder="${ph}" onchange="ngwSet('${c.id}',this.value)" aria-label="${esc(c.name)}: ${ph}">
  <div class="qc">${L.map(w=>`<button${nt===w?' aria-pressed="true"':''} onclick="ngwSet('${c.id}','${w}')">${w}</button>`).join('')}</div></div>`};
 const ngwSet=(c,v)=>{NGE.delete(c);$('#fr_'+c)?fnote(c,v):setNote(c,v)};
-const ngwEdit=c=>{NGE.add(c);if($('#fr_'+c))fredraw(c);else render();const x=document.querySelector(`#fr_${c} .fwhy input`)||document.querySelector('.fwhy input');if(x)x.focus()};
+const ngwEdit=c=>{NGE.add(c);if($('#fr_'+c))fredraw(c);else render();const x=document.getElementById('fw_'+c);if(x)x.focus()};
+// ---- Rider se poochein (owner, 28/12): every customer with a red line or its note on the chosen day, as one message the
+// owner copies to the rider. The rider answers by number, so a customer keeps its number when others get their reason.
+let askAll=false;
+function askRows(){let no=0;const R=S.dl.cs.filter(c=>!c.off||dlines(date,c.id).length||zeroMilk(date,c.id)).sort(byDl).map(c=>({c,x:altS(c),nt:dnote(date,c.id)})).filter(r=>r.x);
+ return [...R.filter(r=>r.x.k==='n'),...R.filter(r=>r.x.k==='y')].map(r=>({...r,no:++no}))}
+function askText(){const R=askRows().filter(r=>askAll||!r.nt),dm=d=>pk(d).slice(0,5);
+ // Name, address below it, then what happened and the question (owner, 28/12).
+ const W=['Kal','Parson'],T=date===tz()?'aaj':'us din',D=i=>date===tz()?`${W[i]} (${dm(addDay(date,-1-i))})`:dm(addDay(date,-1-i));
+ const say=r=>{const N=r.x.P.map((d,i)=>i);if(r.x.k==='n')return `${N.map(D).join(' aur ')} bhi doodh nahi gaya, ${T} (${dm(date)}) bhi nahi gaya. Kyun nahi gaya?`;
+  return `${N.filter(i=>gaveMilk(r.x.P[i],r.c.id)).map(D).join(' aur ')} bhi doodh diya tha, ${T} (${dm(date)}) bhi diya. Ye ${FRS[frOf(r.c)].replace('chhor','chhor kar')} wala hai. Kyun diya?`};
+ const line=r=>`${r.no}. *${r.c.name}*${r.c.addr?'\n'+r.c.addr:''}\n${say(r)}${r.nt?`\nWajah: ${r.nt}`:''}`;
+ const sec=(k,h)=>{const L=R.filter(r=>r.x.k===k);return L.length?`\n\n*${h}*\n`+L.map(line).join('\n\n'):''};
+ return `*Gujjar Dairies — ${pk(date)}*\nIn customers ki wajah batayein. Number likh kar jawab dein, jaise: ${R[0]?R[0].no:1} ghar band tha`+sec('n','DOODH NAHI GAYA, kyun?')+sec('y','LAGATAAR DOODH GAYA, kyun?')}
+async function askCopy(b){const t=$('#askt');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
+ b.textContent=ok?'✓ Copy ho gaya, ab rider ko paste karein':'Copy nahi hua, upar message daba kar copy karein'}
+function askV(){const R=askRows(),left=R.filter(r=>!r.nt).length,show=askAll?R.length:left;
+ if(!R.length)return `<div class="card"><h3>Rider se poochein</h3><p class="hint" style="margin-top:6px">${pk(date)} ko koi laal line nahi. Jis customer ka doodh lagataar na jaye (aaj 0 likha ho) ya chhor kar wale ko lagataar chala jaye, wo yahan khud aa jayega.</p></div>`;
+ return `<div class="card"><h3>Rider se poochein</h3><p class="hint" style="margin:4px 0 8px">${pk(date)}: ${R.length} customers, ${left} ki wajah baqi. Message copy karke rider ko bhejein, wo number ke saath jawab dega, phir neeche wajah likh dein.</p>
+ <div class="chips">${[[false,`Sirf baqi (${left})`],[true,`Sab (${R.length})`]].map(([v,l])=>`<button class="chip" aria-pressed="${askAll===v}" onclick="askAll=${v};render()">${l}</button>`).join('')}</div>
+ ${show?`<textarea id="askt" readonly rows="10" style="width:100%;font-size:15px" aria-label="Rider ka message">${esc(askText())}</textarea>
+ <button class="btn full" style="margin-top:10px" onclick="askCopy(this)">Message copy karein</button><button class="btn ghost full" style="margin-top:8px" onclick="wa(askText())">WhatsApp par bhejein</button>`:'<p class="hint">Sab ki wajah likhi ja chuki hai ✓</p>'}</div>
+ <div class="card" style="padding:4px 12px">${R.map(r=>`<div class="rrow"><div><b>${r.no}. ${esc(r.c.name)}</b> ${frTag(r.c)}</div>${r.c.addr?`<div class="hint">${esc(r.c.addr)}</div>`:''}${altW(r.c)}</div>`).join('')}</div>`}
 function fextra(c,mi){const L=dlines(date,c.id).filter(([i])=>i!==mi),w=altW(c),nt=w.includes('fwhy')||w.includes('fwnote')?'':dnote(date,c.id),a=lamt(c.id);
  return w+L.map(([i,e])=>`<span class="fchip">${i==='_amt'?'Rs '+f(n(e.a)):esc(iname(i))+' '+fq(n(e.q))}${i==='_amt'?'':`<button onclick="fdel('${c.id}','${i}')" aria-label="${esc(iname(i))} hatayen">✕</button>`}</span>`).join('')+(nt?`<span class="fchip">Note: ${esc(nt)}</span>`:'')+(a?`<b class="famt">Rs ${f(a)}</b>`:'')}
 // Running total of today's delivery for all customers, shown at the bottom of the list.
@@ -1611,18 +1613,17 @@ function fnote(c,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e=
 // Focus the milk box of the line after customer c.
 function fnext(c){const L=[...document.querySelectorAll('.fq')],i=L.findIndex(x=>x.dataset.c===c),x=L[i+1];if(x){x.focus();x.select();x.scrollIntoView({block:'center'})}}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('fq'))return;e.preventDefault();fnext(e.target.dataset.c)});
-function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()?[['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
+function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()?[['ask','Rider se poochein'],['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
  if(own()&&dv==='bill')return top+(bc&&cst(bc)?billV(bc):billsV());
+ if(own()&&dv==='ask')return top+askV();
  if(dv==='rider')return top+(custs().length?riderV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(own()&&dv==='route')return top+(custs().length?routeV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(!custs().length)return top+`<div class="card"><h3>Abhi koi customer nahi</h3><p class="hint" style="margin-top:6px">${own()?'"Bill aur wasooli" mein neeche "Naya customer" se customer add karein.':'Owner customers add karega, phir yahan nazar aayenge.'}</p></div>`;
- const line=dmode==='line',L=line?flistV:dlistV;
- return top+(own()?dprofV():'')+`<div class="chips">${[['line','Line se entry'],['card','Card se entry']].map(([k,l])=>`<button class="chip" aria-pressed="${dmode===k}" onclick="dmode='${k}';render()">${l}</button>`).join('')}</div>
- <div class="chips" style="align-items:center"><span class="hint">Tarteeb:</span><button class="chip" aria-pressed="${!dOld}" onclick="setDOld(false)">Route</button><button class="chip" aria-pressed="${dOld}" onclick="setDOld(true)">Purana register</button></div>
- ${line?`<p class="hint" style="margin:-4px 4px 10px">Har line mein doodh <b>litre</b> mein likhein aur <b>Enter</b> dabayein, agla customer khud aa jayega. Bread, dahi ya koi aur cheez ho to <b>+</b> dabayein. Halki likhi ginti pichli dafa ki hai.</p>`:''}
- <input type="search" placeholder="Customer ka naam ya pata" value="${esc(dq)}" oninput="dq=this.value;$('#dl').innerHTML=${line?'flistV':'dlistV'}()" aria-label="Customer dhoondein">
+ return top+(own()?dprofV():'')+`<div class="chips" style="align-items:center"><span class="hint">Tarteeb:</span><button class="chip" aria-pressed="${!dOld}" onclick="setDOld(false)">Route</button><button class="chip" aria-pressed="${dOld}" onclick="setDOld(true)">Purana register</button></div>
+ <p class="hint" style="margin:-4px 4px 10px">Har line mein doodh <b>litre</b> mein likhein aur <b>Enter</b> dabayein, agla customer khud aa jayega. Bread, dahi ya koi aur cheez ho to <b>+</b> dabayein. Halki likhi ginti pichli dafa ki hai. Doodh nahi gaya to <b>0</b> likhein.</p>
+ <input type="search" placeholder="Customer ka naam ya pata" value="${esc(dq)}" oninput="dq=this.value;$('#dl').innerHTML=flistV()" aria-label="Customer dhoondein">
  <div class="chips">${[['all','Sab'],['left','Baqi'],['done','Ho gaye']].map(([k,l])=>`<button class="chip" aria-pressed="${dflt===k}" onclick="dflt='${k}';render()">${l}</button>`).join('')}</div>
- <div id="dl"${line?' class="card" style="padding:4px 12px"':''}>${L()}</div>
+ <div id="dl" class="card" style="padding:4px 12px">${flistV()}</div>
  <div class="ftot" id="ftot">${ftotV()}</div>`}
 // ---- Rider ki list (owner + delivery): every customer in delivery order with address (opens Google Maps), phone (calls),
 // what they usually take (their last delivery) and when they last took it, so a new rider can do the round alone. Prints or makes a PDF.
@@ -1759,6 +1760,7 @@ function billV(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),R=(l,v,k)=>`<
  ${R('Kul baqi','Rs '+f(m.due),'tot')}</div>
  <div class="fld" style="margin-top:12px"><label for="wph">WhatsApp number</label><input type="tel" id="wph" value="${esc(c.phone||'')}" placeholder="03xx xxxxxxx" onchange="upC('${id}','phone',this.value)"></div>
  <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${bdet?'checked':''} onchange="setBdet(this.checked)"> Bill mein detail (items) dikhayein</label>
+ <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${brem?'checked':''} onchange="setBrem(this.checked)"> Bill mein remarks (note) dikhayein</label>
  ${pdfBtn('d:'+id,`pdfBill('${id}')`)}
  <div class="btns"><button class="btn ghost" style="flex:1" onclick="sendWA('${id}')">Text WhatsApp par</button><button class="btn ghost" style="flex:1" onclick="printBill('${id}')">PDF / Print</button></div>
  ${(S.dl.sent[ym]||{})[id]?'<p class="msg ok">✓ Is mahine ka bill bhej diya</p>':''}
@@ -1819,7 +1821,7 @@ function delPay(pid){if(!confirm('Ye wasooli hatani hai?'))return;const p=S.dl.p
 // The bill that goes to the customer (WhatsApp and print) is in English; the app screens stay in Roman Urdu.
 function billText(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),B=S.dl.bp,L=[`*${B.shop||'Gujjar Dairies'}*`];
  const who=[B.owner,B.phone].filter(Boolean).join(' · ');if(who)L.push(who);if(B.addr)L.push(B.addr);L.push('','Bill: '+monName(ym),c.name);if(c.addr)L.push(c.addr);L.push('');
-  if(m.days.length){L.push('Daily details:');m.days.forEach(([d,p,a,nt])=>L.push(`${pk(d)}: ${bdet&&p.length?p.join(', ')+' = ':''}${a?'Rs '+f(a):''}${nt?` (Remarks: ${nt})`:''}`));L.push('')}
+  if(bdays(m).length){L.push('Daily details:');bdays(m).forEach(([d,p,a,nt])=>L.push(`${pk(d)}: ${bdet&&p.length?p.join(', ')+' = ':''}${a?'Rs '+f(a):''}${brem&&nt?` (Remarks: ${nt})`:''}`));L.push('')}
   if(bdet)m.items.forEach(x=>L.push(`${iname(x.i)}: ${fq(x.q)} × ${fq(x.r)} = Rs ${f(x.a)}`));
  L.push(`Total for ${monName(ym)}: Rs ${f(m.amt)}`);if(m.prev)L.push(`Previous balance: Rs ${f(m.prev)}`);
  m.pays.forEach(p=>L.push(`Payment received ${pk(p.day)}: Rs ${f(p.a)}`));L.push(`*Total due: Rs ${f(m.due)}*`);if(B.due&&m.due>0)L.push(`*Due date: ${pk(dueOf(ym))}*`,dueMsg());
@@ -1835,6 +1837,10 @@ function nextBill(){const ym=bm||ymOf(date),sent=S.dl.sent[ym]||{},x=custs().fin
 // Printing (or "Save as PDF") shows only this bill.
 // Bill with or without the item detail (owner's tick `bdet`): without it, each day shows only its amount, so register days and app days look alike.
 let bdet=(()=>{try{return localStorage.getItem('gd_bdet')!=='0'}catch(e){return true}})();
+// Remarks (the day's notes) stay off the customer's bill unless the owner ticks this (28/12). Without them a day that has only a note is left out.
+let brem=(()=>{try{return localStorage.getItem('gd_brem')==='1'}catch(e){return false}})();
+function setBrem(v){brem=v;try{localStorage.setItem('gd_brem',v?'1':'0')}catch(e){}render()}
+const bdays=m=>brem?m.days:m.days.filter(x=>x[1].length||x[2]);
 function setBdet(v){bdet=v;try{localStorage.setItem('gd_bdet',v?'1':'0')}catch(e){}render()}
 // The bill carries its own styles (.bill) so the print view and the PDF look the same: date on the left, amount on the right,
 // a red header row, light stripes, the totals in a box on the right and the bank details beside them.
@@ -1860,8 +1866,8 @@ function billFrame({to,sub,period,body,tot,bank,foot,note}){const B=S.dl.bp||{},
  <div class="bc"><div><small>Bill to</small><br><b>${esc(to)}</b>${sub?`<p>${sub}</p>`:''}</div></div>
  ${body}<div class="bf">${bank&&B.bank?`<div class="bk"><b>Bank details (for online payment)</b><p>${esc(B.bank)}</p></div>`:''}<div class="tt">${tot.map(T).join('')}</div></div>
  ${note||''}${foot||''}<p class="ty">Thank you for your business!</p></div>`}
-function billHTML(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),B=S.dl.bp,rm=m.days.some(x=>x[3]);
- const body=`<table><tr><th class="dt">Date</th>${bdet?'<th>Item</th>':''}${rm?'<th>Remarks</th>':''}<th class="r">Amount (Rs)</th></tr>${m.days.map(([d,pa,a,nt])=>`<tr><td class="dt">${pk(d)}</td>${bdet?`<td>${pa.length?esc(pa.join(', ')):a?'Milk / items (as per register)':''}</td>`:''}${rm?`<td>${esc(nt||'')}</td>`:''}<td class="r">${a?f(a):''}</td></tr>`).join('')}</table>
+function billHTML(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),B=S.dl.bp,rm=brem&&m.days.some(x=>x[3]);
+ const body=`<table><tr><th class="dt">Date</th>${bdet?'<th>Item</th>':''}${rm?'<th>Remarks</th>':''}<th class="r">Amount (Rs)</th></tr>${bdays(m).map(([d,pa,a,nt])=>`<tr><td class="dt">${pk(d)}</td>${bdet?`<td>${pa.length?esc(pa.join(', ')):a?'Milk / items (as per register)':''}</td>`:''}${rm?`<td>${esc(nt||'')}</td>`:''}<td class="r">${a?f(a):''}</td></tr>`).join('')}</table>
  ${bdet&&m.items.length?`<table class="is"><tr><th>Item summary</th><th class="r">Qty × Rate</th><th class="r">Amount (Rs)</th></tr>${m.items.map(x=>`<tr><td>${esc(iname(x.i))}</td><td class="r">${fq(x.q)} × ${fq(x.r)}</td><td class="r">${f(x.a)}</td></tr>`).join('')}</table>`:''}`;
  const foot=B.offers.length?`<div class="pof"><h2 style="margin:14px 0 0;font-size:15px">Offers for you</h2><div class="po">${B.offers.map(o=>`<div>${o.img?`<img src="${o.img}" alt="">`:''}<p>${esc(o.t)}</p></div>`).join('')}</div></div>`:'';
  const note=B.due&&m.due>0?`<div style="margin-top:10px;border:2px solid #c71c2b;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(dueMsg())}</span><b style="color:#c71c2b;font-size:16px;white-space:nowrap">Due date: ${pk(dueOf(ym))}</b></div>`:'';
