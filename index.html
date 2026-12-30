@@ -349,7 +349,9 @@ function cnOpen(it,d){if(locOn(it,d))return q2(LOC.reduce((a,[l])=>a+locOpen(it,
 // ---- Items sold by token (owner, 30/12): the sale comes from the Token App (server function token_counts), so the closing works itself out:
 // closing = opening + purchase + made − istemal − delivery − tokens. S.tk[day][itemId] = {q tokens in the item's unit, dv delivery, z, run}.
 // z (Garam Doodh, Doodh Jalebi) = never has stock: purchase = sale = tokens, closing 0. A closing written by the owner (st.cl) wins.
-const tkOf=(it,d)=>(S.tk[d]||{})[it.id];
+// h (Lassi, owner 30/12: glasses are filled a little up and down) = closing is still written by hand; tokens are only compared (tkCmp).
+const tkRow=(it,d)=>(S.tk[d]||{})[it.id];
+const tkOf=(it,d)=>{const t=tkRow(it,d);return t&&!t.h?t:undefined};
 const puOf=(it,d)=>{const t=tkOf(it,d);return t&&t.z?t.q:n((day(d).st[it.id]||{}).pu)};
 // The closing that counts on a day, or null when there is none yet.
 function clOf(it,d){const s=day(d).st[it.id];if(s&&has(s.cl))return n(s.cl);const t=tkOf(it,d);if(!t)return null;if(t.z)return 0;
@@ -494,7 +496,7 @@ function line(it){if(it.cn){const U=' '+cnU(it);const s=day(date).st[it.id]||{},
   const u=q2(tin-n(s.cl));return lw+(u<0?`<span class="neg">Ginti total se zyada hai. Purchase likhi hai?</span>`:`<span>Ginti se closing <b>${fq(s.cl)}${U}</b> · asal istemal ${fq(u)}${U}${has(s.us)&&Math.abs(u-n(s.us))>0.001?` <span class="neg">(likha ${fq(n(s.us))}, farq ${fq(q2(u-n(s.us)))})</span>`:''}</span>`)}
  if(it.ai&&!own()){const s=day(date).st[it.id]||{};return `<span style="flex-basis:100%">Is ki purchase Doodh ke hisaab se khud judti hai. <b>Purchase mein na likhein</b>, sirf Closing likhein.</span><span>${has(s.cl)?'Closing likh di':'Closing likhni hai'}</span>`}
  const s=day(date).st[it.id]||{},mk=made(it,date),up=usedP(it,date),mi=milkIn(it,date),tin=opening(it,date)+puOf(it,date)+mi.q+mk-up;
- const pl=(mi.q?`<span style="flex-basis:100%">Doodh hisaab se purchase: <b>+${fq(mi.q)} litre</b>${own()&&mi.a?` · Rs ${f(mi.a/mi.q)} fi litre`:''}</span>`+(n(s.pu)?`<span class="neg" style="flex-basis:100%">Purchase mein hath se bhi ${fq(s.pu)} likha hai. Agar ye wahi Johar wala doodh hai to Purchase khali karein, warna do dafa ginega.</span>`:''):'')+(mk||up?`<span style="flex-basis:100%">Production: ${mk?'+'+fq(mk)+' bana':''}${mk&&up?', ':''}${up?'−'+fq(up)+' recipe mein laga':''}</span>`:'');
+ const pl=(mi.q?`<span style="flex-basis:100%">Doodh hisaab se purchase: <b>+${fq(mi.q)} litre</b>${own()&&mi.a?` · Rs ${f(mi.a/mi.q)} fi litre`:''}</span>`+(n(s.pu)?`<span class="neg" style="flex-basis:100%">Purchase mein hath se bhi ${fq(s.pu)} likha hai. Agar ye wahi Johar wala doodh hai to Purchase khali karein, warna do dafa ginega.</span>`:''):'')+(mk||up?`<span style="flex-basis:100%">Production: ${mk?'+'+fq(mk)+' bana':''}${mk&&up?', ':''}${up?'−'+fq(up)+' recipe mein laga':''}</span>`:'')+tkCmp(it);
  if(tkOf(it,date))return pl+tkLine(it,q2(tin-n(s.us)));
  // Before closing is counted, show how much already went out on home delivery and what should be left.
  const dq0=dday(date).q[it.id]||0;
@@ -503,6 +505,11 @@ function line(it){if(it.cn){const U=' '+cnU(it);const s=day(date).st[it.id]||{},
  const dq=dday(date).q[it.id]||0,cs=q2(sd-dq);
  if(cs<0)return pl+`<span class="neg">Delivery mein ${fq(dq)} gaya, lekin stock se sirf ${fq(sd)} nikla. Closing ya delivery check karein.</span>`;
  return pl+`<span>Total ${fq(tin)} · Bika <b>${fq(sd)}</b>${dq?` (delivery ${fq(dq)}, counter ${fq(cs)})`:''}</span>`+(own()?`<span><b>Rs ${f(cs*rateOf(it,date))}</b></span>`:'')}
+// Item with a hand closing: how the tokens compare with what left the stock. Staff see it too.
+function tkCmp(it){const t=tkRow(it,date);if(!t||!t.h)return '';const hand=clOf(it,date)!=null,sd=hand?sold(it,date):0,dq=role()==='staff'?n(t.dv):dday(date).q[it.id]||0,bk=q2(sd-dq),d=q2(t.q-bk);
+ return `<span class="tkl" style="flex-basis:100%">🎟 Token se bika: <b>${fq(t.q)}</b>${t.run?' · <span class="muted">shift abhi chal rahi hai</span>':''}</span>`
+  +(!hand||bk<0?'':Math.abs(d)<0.001?`<span class="pos" style="flex-basis:100%"><b>✓ Token aur bikri barabar</b></span>`
+   :`<span class="neg" style="flex-basis:100%"><b>Token ${fq(Math.abs(d))} ${d>0?'zyada':'kam'} hain</b> (stock se ${fq(bk)} bika, token ${fq(t.q)})</span>`)}
 // The result line of a token item. tin = what there was to sell.
 function tkLine(it,tin){const t=tkOf(it,date),s=day(date).st[it.id]||{},hand=has(s.cl),dq=role()==='staff'?n(t.dv):dday(date).q[it.id]||0,sd=sold(it,date),d=q2(sd-dq-t.q);
  return `<span class="tkl" style="flex-basis:100%">🎟 Token se bika: <b>${fq(t.q)}</b>${dq&&own()?` · delivery ${fq(dq)}`:''}${t.run?' · <span class="muted">shift abhi chal rahi hai</span>':''}</span>`
@@ -644,7 +651,7 @@ function shp(){const A=act().filter(it=>it.cn),G=g=>A.filter(it=>it.kg===g),othe
  ${shkCards()}`:''}`}
 function stock(){const p=progV();
  return capBtn()+`<button class="card capbtn" onclick="go('shp')"><span>🛍</span>Shopper, glass, ghee packing${lowItems().length?` <b class="neg">· ⚠ ${lowItems().length} kam</b>`:''}</button><div class="card"><div class="sh"><h3>Stock ki ginti</h3><span class="muted" id="pc">${p.d} / ${p.t} items</span></div><div class="prog"><i id="pb" style="width:${p.p}%"></i></div>
- <p class="hint" style="margin-top:10px">Har item ki <b>Purchase</b> aur <b>Closing</b> likhein. <b>Istemal</b> sirf tab likhein jab maal bika nahi balke dukaan mein kaam aaya (jaise doodh se dahi).${Object.keys(S.tk[date]||{}).length?' 🎟 <b>Token wali cheezon ki closing khud aati hai</b>, un mein sirf Purchase likhein.':''}</p></div>
+ <p class="hint" style="margin-top:10px">Har item ki <b>Purchase</b> aur <b>Closing</b> likhein. <b>Istemal</b> sirf tab likhein jab maal bika nahi balke dukaan mein kaam aaya (jaise doodh se dahi).${Object.values(S.tk[date]||{}).some(t=>!t.h)?' 🎟 <b>Token wali cheezon ki closing khud aati hai</b>, un mein sirf Purchase likhein (Lassi ki closing hath se likhein).':''}</p></div>
  <input type="search" placeholder="Item dhoondein" value="${esc(q)}" oninput="q=this.value;$('#list').innerHTML=listV()" aria-label="Item dhoondein">
  <div class="chips">${[['all','Sab'],['left','Baqi'],['done','Ho gaye']].map(([k,l])=>`<button class="chip" aria-pressed="${flt===k}" onclick="flt='${k}';render()">${l}</button>`).join('')}</div>
  <div id="list">${listV()}</div>`}
@@ -2321,7 +2328,7 @@ async function pull(){let ch=false;const full=S.dv!==DATA_VER;if(full)S.cur={};
 const TK0='2026-12-28';let tkAll=false;
 async function pullTk(){const from=tkAll&&addDay(tz(),-40)>TK0?addDay(tz(),-40):TK0,N={};
  for(let off=0;;off+=1000){const {data,error}=await sb.rpc('token_counts',{d0:from}).range(off,off+999);if(error||!Array.isArray(data))return false;
-  data.forEach(x=>{(N[x.day]=N[x.day]||{})[x.item_id]={q:n(x.q),dv:n(x.dv),...(x.z?{z:1}:{}),...(x.run?{run:1}:{})}});if(data.length<1000)break}
+  data.forEach(x=>{(N[x.day]=N[x.day]||{})[x.item_id]={q:n(x.q),dv:n(x.dv),...(x.z?{z:1}:{}),...(x.h?{h:1}:{}),...(x.run?{run:1}:{})}});if(data.length<1000)break}
  for(const d in S.tk)if(d<from)N[d]=S.tk[d];
  tkAll=true;const srt=o=>JSON.stringify(Object.keys(o).sort().map(d=>[d,o[d]]));if(srt(N)===srt(S.tk))return false;
  S.tk=N;for(const d in N)dd(d);save();return true}

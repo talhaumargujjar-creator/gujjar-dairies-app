@@ -65,7 +65,7 @@ function shopPage(){let h=null,no=0;
  <div class="ft"><span>P4 · Gujjar Dairies</span><span>Ye page app ke Stock → Shopper aur bag mein likhein</span></div></div>`}
 // Items whose purchase the app adds by itself (a Doodh party linked to the item, e.g. Johar → FULL FAT MILK).
 // Items sold by token: the app works their closing out (and, for z items, the purchase too).
-const tkD=!FD&&S&&S.tk?S.tk[Object.keys(S.tk).sort().pop()]||{}:{},tokIt=new Set(Object.keys(tkD));
+const tkD=!FD&&S&&S.tk?S.tk[Object.keys(S.tk).sort().pop()]||{}:{},tokIt=new Set(Object.keys(tkD).filter(i=>!tkD[i].h));
 const autoIn=new Set(FD?FD.autoIn||[]:S&&S.mk&&S.mk.ps?S.mk.ps.filter(p=>p.si&&!p.off).map(p=>p.si):[]);
 // Fixed lines exactly as on the paper khata (the 21-10 cashbook page), in its order, so the register reads like the
 // khata every day; one-off names of a single day are written on the blank lines. Same lists as the app's SECS.

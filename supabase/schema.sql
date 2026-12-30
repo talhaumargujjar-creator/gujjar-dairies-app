@@ -935,3 +935,58 @@ end $$;
 drop trigger if exists day_stock_token on public.day_stock;
 create trigger day_stock_token before insert or update on public.day_stock for each row execute function public.day_stock_token_guard();
 revoke all on function public.token_link_sync(), public.day_stock_token_guard(), public.token_link_of(jsonb) from public, anon, authenticated;
+
+-- ---- Lassi (owner, 30/12): glasses are filled a little up and down, so its closing stays hand-written (h) and tokens are only compared.
+alter table public.token_links add column if not exists h boolean not null default false;
+update public.token_links set h = true where item_id = 'i10';
+drop function if exists public.token_counts(date);
+create or replace function public.token_counts(d0 date) returns table (day text, item_id text, q numeric, dv numeric, z boolean, run boolean, h boolean)
+language sql stable security definer set search_path = '' as $$
+  with s as (select id, coalesce(day, left(id, 10))::date d, end_at is null run from public.token_shifts
+      where not del and public.is_member() and coalesce(day, left(id, 10))::date >= d0),
+    x as (select s.id, s.d, e.v from s join public.tokens t on t.shift = s.id and not t.del, lateral jsonb_array_elements(t.i) e(v)),
+    c as (select x.d, m.item_id, (x.v->>2)::numeric * m.part q from x join public.token_names m on m.name = x.v->>0 and m.unit = coalesce(x.v->>1, '')
+        where x.v->>5 is null
+      union all
+      select x.d, m.item_id, round(round(sum(round((x.v->>2)::numeric * (x.v->>3)::numeric) / nullif((x.v->>5)::numeric, 0)), 6)) * m.part
+        from x join public.token_names m on m.name || '|' || m.unit = x.v->>4 where x.v->>5 is not null group by x.id, x.d, m.item_id, m.part),
+    days as (select d, bool_or(run) run from s group by d)
+  select days.d::text, l.item_id, coalesce((select sum(c.q) from c where c.d = days.d and c.item_id = l.item_id), 0),
+    coalesce((select sum(v.qty) from public.deliveries v where v.day = days.d and v.item_id = l.item_id and not v.deleted), 0), l.z, days.run, l.h
+  from days join public.token_links l on days.d >= l.since and (l.until is null or days.d < l.until)
+  order by 1, 2
+$$;
+revoke all on function public.token_counts(date) from public, anon;
+grant execute on function public.token_counts(date) to authenticated;
+create or replace function public.day_stock_token_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare k boolean;
+begin
+  if auth.uid() is null or public.is_owner() then return new; end if;
+  select z into k from public.token_links where item_id = new.item_id and not h and new.day >= since and (until is null or new.day < until);
+  if found then
+    new.cl := case when tg_op = 'UPDATE' then old.cl end;
+    if k then new.pu := case when tg_op = 'UPDATE' then old.pu end; end if;
+  end if;
+  return new;
+end $$;
+create or replace function public.token_link_sync() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Karachi')::date;
+begin
+  insert into public.token_names (name, unit, item_id, part)
+    select l.data->>'n', coalesce(l.data->>'u', ''), k.item_id, k.part from public.token_list l, lateral public.token_link_of(l.data) k
+    where l.id = new.id and not l.off and k.item_id is not null and l.data->>'n' is not null
+    on conflict (name, unit) do update set item_id = excluded.item_id, part = excluded.part;
+  -- No token item points to it any more: from today its closing is written by hand again.
+  update public.token_links a set until = t where a.until is null
+    and not exists (select 1 from public.token_list l, lateral public.token_link_of(l.data) k where not l.off and k.item_id = a.item_id);
+  -- Newly linked: from tomorrow, because today's earlier sale had no tokens.
+  insert into public.token_links (item_id, since, z, h)
+    select distinct k.item_id, t + 1, coalesce((select b.z from public.token_links b where b.item_id = k.item_id order by b.since desc limit 1), false),
+      coalesce((select b.h from public.token_links b where b.item_id = k.item_id order by b.since desc limit 1), false)
+    from public.token_list l, lateral public.token_link_of(l.data) k
+    where not l.off and k.item_id is not null and not exists (select 1 from public.token_links a where a.item_id = k.item_id and a.until is null)
+    on conflict (item_id, since) do update set until = null;
+  return null;
+end $$;
