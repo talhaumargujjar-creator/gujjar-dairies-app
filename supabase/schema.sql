@@ -990,3 +990,7 @@ begin
     on conflict (item_id, since) do update set until = null;
   return null;
 end $$;
+
+-- Delivery routes (owner, 30/12/2026): settings key 'routes' = {v:[{to}]}, the last serial of each route. The rider's phone may
+-- read this one settings row; everything else in settings stays owner only, and only the owner writes it.
+create policy settings_routes_dlv_select on public.settings for select to authenticated using (key = 'routes' and public.is_dlv());

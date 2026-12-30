@@ -170,6 +170,8 @@ input[type=tel],input[type=month]{width:100%;min-height:48px;padding:10px 12px;b
 .fu{flex:none;width:58px;text-align:center;font-weight:700;font-size:15px;color:var(--bink)}
 .fhd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mut,#667);padding:6px 0 2px}.fhd>span:first-child{flex:1}.fhd>span:nth-child(3){width:84px;text-align:center}.fhd .fu{font-size:12px}
 .rtr{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0}
+.rtr{flex-wrap:wrap}.rtr .fn{flex:1 1 0;min-width:0}.rt2{display:flex;align-items:center;gap:8px;width:100%}.rt2 select{flex:1;min-width:0;min-height:44px;padding:6px 8px;font-size:15px}.rt2 input{width:76px!important;flex:none;min-height:44px;text-align:center;padding:4px!important;font-weight:700}
+.plq{font-size:17px;font-weight:700;color:var(--bink)}
 .rtn{width:58px!important;min-height:44px;text-align:center;flex:none;padding:4px!important;font-weight:700}
 .rtb{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--bink);font-size:20px}
 .fq{width:84px!important;min-height:48px!important;text-align:center;font-size:18px!important;font-weight:700;padding:6px!important;flex:none}
@@ -269,7 +271,7 @@ function migrate(o,t){const q={};
   for(const [d,L] of Object.entries(o.mk.pay||{}))L.forEach(e=>{e.u=t;q['mpy:'+d+'|'+e.id]=1})
   for(const [d,x] of Object.entries(o.mk.x||{})){x.u=t;q['mx:'+d]=1}}
  if(o.bk){o.bk.ac.forEach(a=>{a.u=t;q['ba:'+a.id]=1});o.bk.tx.forEach(x=>{x.u=t;q['bt:'+x.id]=1})}
- if(o.dl){o.dl.cs.forEach(c=>{c.u=t;q['dc:'+c.id]=1});if(o.dl.bp){o.dl.bp.u=t;q['bp:bill']=1}o.dl.py.forEach(p=>{p.u=t;q['dp:'+p.id]=1});
+ if(o.dl){o.dl.cs.forEach(c=>{c.u=t;q['dc:'+c.id]=1});if(o.dl.bp){o.dl.bp.u=t;q['bp:bill']=1}if(o.dl.rt&&o.dl.rt.u){o.dl.rt.u=t;q['rt:all']=1}o.dl.py.forEach(p=>{p.u=t;q['dp:'+p.id]=1});
   for(const [d,C] of Object.entries(o.dl.d))for(const [c,L] of Object.entries(C))for(const [i,e] of Object.entries(L)){e.u=t;q['dv:'+d+'|'+c+'|'+i]=1}}
  return Object.assign(o,{v:2,q,cur:o.cur||{},me:o.me||null})}
 function load(){let s=null,o=null;
@@ -302,7 +304,7 @@ function bkInit(s){if(!s.bk)s.bk={ac:[],tx:[]};if(!s.cs)s.cs={}}
 //   py:[{id,day,c,a,m:'cash'|'online',note,del,u}] money received, sent:{'YYYY-MM':{custId:1}} bills sent from this phone}.
 // bp = bill header and offers printed on every bill: {shop,owner,phone,addr,offers:[{id,t,img}],u}; img is a small JPEG data URL.
 // A day's remarks for a customer sit on the special item '_note' as {n,del,u}.
-function dlInit(s){if(!s.dl)s.dl={cs:[],d:{},py:[]};s.dl.sent=s.dl.sent||{};s.dl.bp=s.dl.bp||{shop:'Gujjar Dairies',owner:'',phone:'',addr:'',web:'',offers:[],u:0}}
+function dlInit(s){if(!s.dl)s.dl={cs:[],d:{},py:[]};s.dl.sent=s.dl.sent||{};s.dl.rt=s.dl.rt||{v:[],u:0};s.dl.bp=s.dl.bp||{shop:'Gujjar Dairies',owner:'',phone:'',addr:'',web:'',offers:[],u:0}}
 // Production: pr = {rc:{id:{id,out,ins,off,u}} recipes making ONE unit of item `out`,
 //   ins = [{t:'it',id,q} shop item used | {t:'raw',name,unit,q,c} other material with price c per unit], d:{day:{recipeId:{q,u}}} made that day}.
 //   The owner writes a batch: b of each ingredient gives y units (e.g. 200 milk -> 180 dahi); q = b / y is kept for the maths.
@@ -1641,9 +1643,10 @@ function fnote(c,v){const C=(S.dl.d[date]=S.dl.d[date]||{}),L=(C[c]=C[c]||{}),e=
 // Focus the milk box of the line after customer c.
 function fnext(c){const L=[...document.querySelectorAll('.fq')],i=L.findIndex(x=>x.dataset.c===c),x=L[i+1];if(x){x.focus();x.select();x.scrollIntoView({block:'center'})}}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList.contains('fq'))return;e.preventDefault();fnext(e.target.dataset.c)});
-function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],...(own()?[['ask','Rider se poochein'],['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
+function dlv(){const top=`<div class="chips">${[['day','Roz ki entry'],['plan','Aaj ki list'],...(own()?[['ask','Rider se poochein'],['bill','Bill aur wasooli']]:[]),['rider','Rider ki list'],...(own()?[['route','Route ki tarteeb']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${dv===k}" onclick="dv='${k}';bc=null;render()">${l}</button>`).join('')}</div>`;
  if(own()&&dv==='bill')return top+(bc&&cst(bc)?billV(bc):billsV());
  if(own()&&dv==='ask')return top+askV();
+ if(dv==='plan')return top+(custs().length?planV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(dv==='rider')return top+(custs().length?riderV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(own()&&dv==='route')return top+(custs().length?routeV():'<p class="hint">Abhi koi customer nahi.</p>');
  if(!custs().length)return top+`<div class="card"><h3>Abhi koi customer nahi</h3><p class="hint" style="margin-top:6px">${own()?'"Bill aur wasooli" mein neeche "Naya customer" se customer add karein.':'Owner customers add karega, phir yahan nazar aayenge.'}</p></div>`;
@@ -1829,10 +1832,76 @@ function upC(id,k,v){const c=cst(id);v=k==='op'?n(v):k==='uq'?(v.trim()===''?'':
 // Search (owner, 17/12): name, address or the route number; numbers stay the customer's real place in the whole list.
 let rq='';
 function rtListV(){const q=rq.trim().toLowerCase(),R=custs().map((c,i)=>[c,i+1]).filter(([c,no])=>!q||(c.name+' '+(c.addr||'')).toLowerCase().includes(q)||String(no)===q);
- return R.map(([c,no])=>`<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b> ${frTag(c)}${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><span class="fu">${uqTxt(c)||'–'}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button></div>`).join('')
+ let g=null;return R.map(([c,no])=>{const x=routeOf(no),h=S.dl.rt.v.length&&x!==g?`<div class="frh">${routeName(x)}</div>`:'';g=x;
+  return h+`<div class="rtr"><input type="number" inputmode="numeric" class="rtn" value="${no}" onchange="rtTo('${c.id}',this.value)" aria-label="${esc(c.name)}: number"><span class="fn"><b>${esc(c.name)}</b>${c.addr?`<span class="hint">${esc(c.addr)}</span>`:''}</span><button class="rtb" onclick="rtMove('${c.id}',-1)" aria-label="${esc(c.name)} upar">↑</button><button class="rtb" onclick="rtMove('${c.id}',1)" aria-label="${esc(c.name)} neeche">↓</button>
+  <div class="rt2"><select onchange="upC('${c.id}','fr',this.value)" aria-label="${esc(c.name)}: kab leta hai">${FR[c.fr]?'':'<option value="" selected>Kab leta hai?</option>'}${FRK.map(k=>`<option value="${k}"${c.fr===k?' selected':''}>${FR[k]}</option>`).join('')}</select><span class="hint">Doodh</span><input type="number" inputmode="decimal" value="${has(c.uq)?c.uq:''}" placeholder="${uqAuto(c.id)?fq(uqAuto(c.id)):'–'}" onchange="upC('${c.id}','uq',this.value)" aria-label="${esc(c.name)}: kitna doodh jata hai, litre"><span class="hint">L</span></div></div>`}).join('')
   ||'<p class="hint" style="text-align:center;padding:20px">Koi customer nahi mila.</p>'}
+// Routes (owner, 30/12): S.dl.rt.v = [{to}] last serial of each route; a route starts after the one before it. Customers after
+// the last route have no route yet. Settings key 'routes' (the rider's phone may read it), queue 'rt:all'.
+const routeOf=no=>S.dl.rt.v.findIndex(x=>no<=x.to);
+const routeName=i=>i<0?'Baqi (route nahi bana)':'Route '+(i+1);
+function rtsSave(){S.dl.rt.u=now();mark('rt:all')}
+function rtsSet(i,v){const V=S.dl.rt.v,N=custs().length,lo=i?V[i-1].to+1:1,hi=i+1<V.length?V[i+1].to-1:N,t=Math.round(n(v));
+ if(t<lo||t>hi){alert(lo>hi?'Sab customers route mein aa chuke hain.':`Number ${lo} se ${hi} tak likhein.`);render();return}
+ if(i<V.length)V[i].to=t;else V.push({to:t});OPEN.rts=true;rtsSave();render()}
+function rtsDel(i){if(!confirm(`Route ${i+1} hata dein? Customers wahin rahenge.`))return;S.dl.rt.v.splice(i,1);OPEN.rts=true;rtsSave();render()}
+// Removing or bringing back customer number no keeps everyone else in the same route.
+function rtsShift(no,k){if(!S.dl.rt.v.some(x=>x.to>=no))return;S.dl.rt.v.forEach(x=>{if(x.to>=no)x.to+=k});S.dl.rt.v=S.dl.rt.v.filter((x,i,V)=>x.to>(i?V[i-1].to:0));rtsSave()}
+function routesV(){const V=S.dl.rt.v,N=custs().length,last=V.length?V[V.length-1].to:0;
+ return `<div class="card"><details${OPEN.rts?' open':''} ontoggle="OPEN.rts=this.open"><summary><span>Routes</span><b style="margin-left:auto;padding-right:8px">${V.length||'Abhi nahi bane'}</b></summary>
+ <p class="hint" style="margin:8px 0">Likhein har route kis number tak hai. Agla route khud us ke baad se shuru hota hai.</p>
+ ${V.map((x,i)=>{const a=i?V[i-1].to+1:1,b=Math.min(x.to,N);return `<div class="row"><span><b>Route ${i+1}</b>: ${a} se</span><span style="display:flex;align-items:center;gap:6px"><input type="number" inputmode="numeric" class="rtn" value="${x.to}" onchange="rtsSet(${i},this.value)" aria-label="Route ${i+1} kis number tak"> tak <span class="hint">(${Math.max(0,b-a+1)})</span><button class="x" onclick="rtsDel(${i})" aria-label="Route ${i+1} hatayen">✕</button></span></div>`}).join('')}
+ ${last<N?`<div class="row"><span><b>Route ${V.length+1}</b>: ${last+1} se</span><span style="display:flex;align-items:center;gap:6px"><input type="number" inputmode="numeric" class="rtn" id="rtsn" placeholder="${N}" aria-label="Naya route kis number tak"> tak <button class="btn" onclick="rtsSet(${V.length},$('#rtsn').value||${N})">Banayein</button></span></div>`:''}</details></div>`}
+// ---- Aaj ki list (owner, 30/12): who gets milk on the chosen day, how much, and the items that go with the milk nearly every time.
+// Due = 1 / 2 / 3 days after the last milk for roz / ek din chhor / do din chhor. A day in between that has no entries at all (or
+// today and later, not written for this customer yet) is taken as given when it was due, so tomorrow's list works too.
+const mlines=(d,c)=>dlines(d,c).filter(([i,e])=>isMilk(i)&&n(e.q)>0);
+const dayFilled=d=>{const M=MEMO.dfl||(MEMO.dfl={});return d in M?M[d]:M[d]=Object.keys(S.dl.d[d]||{}).some(c=>dlines(d,c).length)};
+function planDue(c,d){const g={d:1,a:2,t:3}[frOf(c)];if(mlines(d,c.id).length)return 'y';if(zeroMilk(d,c.id))return 'z';if(!g)return 'k';
+ let last=null;for(const x of Object.keys(S.dl.d))if(x<d&&(!last||x>last)&&(mlines(x,c.id).length||dlines(x,c.id).some(([i])=>i==='_amt')))last=x;
+ if(!last)return 'y';if(last<addDay(d,-30))return 's';
+ for(let x=addDay(last,1);x<d;x=addDay(x,1))if(x>=addDay(last,g)&&!zeroMilk(x,c.id)&&(!dayFilled(x)||x>=tz()))last=x;
+ return d>=addDay(last,g)?'y':'n'}
+// Items on at least 60% of the customer's milk days in the last 30 days (3 or more times), with the usual count.
+function planExtra(c,d){const N={};let days=0;for(let i=1;i<=30;i++){const x=addDay(d,-i);if(!mlines(x,c).length)continue;days++;
+  for(const [k,e] of dlines(x,c))if(k!=='_amt'&&!isMilk(k)&&n(e.q)>0){const o=N[k]||(N[k]={n:0,q:{}}),q=n(e.q);o.n++;(o.q[q]=o.q[q]||{n:0,i}).n++}}
+ return Object.entries(N).filter(([k,o])=>o.n>=3&&o.n>=days*.6&&itm(k)&&!itm(k).off).map(([k,o])=>[k,+Object.entries(o.q).sort((a,b)=>b[1].n-a[1].n||a[1].i-b[1].i)[0][0]])}
+// [item, litre] of the milk: the day's own entry, else the usual litres split like the last delivery (one line when it does not add up).
+function planMilk(c,d){const T=mlines(d,c.id);if(T.length)return T.map(([i,e])=>[i,n(e.q)]);const q=uqOf(c);
+ const x=Object.keys(S.dl.d).filter(x=>x<d&&mlines(x,c.id).length).sort().pop(),L=x?mlines(x,c.id).map(([i,e])=>[i,n(e.q)]):[];
+ if(L.length>1&&Math.abs(L.reduce((s,l)=>s+l[1],0)-q)<.01)return L;return [[L.length?L.sort((a,b)=>b[1]-a[1])[0][0]:milkOf(c.id),q]]}
+const mkName=i=>i===milkId()?'':' '+iname(i).replace(/\s*MILK$/i,'');
+const milkTxt=M=>M.map(([i,q])=>q?fq(q)+' L'+mkName(i):'? L').join(' + ');
+const exTxt=X=>X.map(([i,q])=>`${iname(i)} ${fq(q)}`).join(', ');
+let plR='all';
+function planRows(d){const R=[],O={k:[],s:[],z:[]};custs().forEach((c,i)=>{const w=planDue(c,d);if(w!=='y'){if(O[w])O[w].push(c);return}
+  const y=addDay(d,-1),T=mlines(d,c.id).length;
+  R.push({c,no:i+1,rt:routeOf(i+1),M:planMilk(c,d),X:T?dlines(d,c.id).filter(([k,e])=>k!=='_amt'&&!isMilk(k)&&n(e.q)>0).map(([k,e])=>[k,n(e.q)]):planExtra(c.id,d),
+   miss:zeroMilk(y,c.id)?'Kal nahi gaya'+(dnote(y,c.id)?': '+dnote(y,c.id):''):''})});return {R,O}}
+function planSum(R){const M={},X={};R.forEach(r=>{r.M.forEach(([i,q])=>M[i]=(M[i]||0)+q);r.X.forEach(([i,q])=>X[i]=(X[i]||0)+q)});
+ return {m:Object.entries(M).filter(x=>x[1]).map(([i,q])=>`${fq(q)} L${Object.keys(M).length>1&&i===milkId()?' '+iname(i).replace(/\s*MILK$/i,''):mkName(i)}`).join(' + ')||'0 L',x:exTxt(Object.entries(X))}}
+// The chosen route's rows, and the same in blocks with a heading per route (one block without a name when no routes are made).
+const planPick=R=>plR==='all'?R:R.filter(r=>r.rt===plR);
+function planBlocks(R){const B=[];R.forEach(r=>{const b=B[B.length-1];if(b&&b.rt===r.rt)b.R.push(r);else B.push({rt:r.rt,h:S.dl.rt.v.length?routeName(r.rt):'',R:[r]})});return B}
+function planText(){const R=planPick(planRows(date).R),t=planSum(R);
+ return `*Gujjar Dairies — ${dayName(date)} ${pk(date)}*\nDoodh ki list: ${R.length} customers, ${t.m}${t.x?'\nSaath: '+t.x:''}`+planBlocks(R).map(b=>`\n${b.h?`\n*${b.h}* (${planSum(b.R).m})`:''}\n`+b.R.map(r=>`${r.no}. *${r.c.name}* — ${milkTxt(r.M)}${r.X.length?' + '+exTxt(r.X):''}${r.c.addr?'\n    '+r.c.addr:''}`).join('\n')).join('')}
+function planHTML(){const R=planPick(planRows(date).R),t=planSum(R);
+ return rgHead('Doodh ki list'+(plR==='all'?'':' — '+routeName(plR)),`${dayName(date)}, <b>${pk(date)}</b>`)+`<p style="margin:6px 0 0;font-size:14px"><b>${R.length}</b> customers · Doodh <b>${esc(t.m)}</b>${t.x?` · ${esc(t.x)}`:''}</p>
+ <table class="rdt" style="margin-top:8px"><tr><th style="width:34px">#</th><th class="l" style="width:150px">Customer</th><th class="l">Pata</th><th class="l" style="width:104px">Phone</th><th style="width:96px">Doodh</th><th class="l" style="width:150px">Saath</th><th style="width:40px">✓</th></tr>
+ ${planBlocks(R).map(b=>(b.h?`<tr class="t"><td class="l" colspan="7">${b.h} · ${b.R.length} customers · ${esc(planSum(b.R).m)}</td></tr>`:'')+b.R.map(r=>`<tr><td>${r.no}</td><td class="l"><b>${esc(r.c.name)}</b></td><td class="l">${esc(r.c.addr||'')}</td><td class="l">${esc(r.c.phone||'')}</td><td><b>${esc(milkTxt(r.M))}</b></td><td class="l">${esc(exTxt(r.X))}</td><td></td></tr>`).join('')).join('')}</table></div>`}
+const planPdf=()=>pdfMake('pl',planHTML(),`Doodh list ${pk(date).replace(/\//g,'-')}`,null,1);
+function planV(){const V=S.dl.rt.v;if(plR!=='all'&&(plR>=V.length||!V.length))plR='all';
+ const {R:A,O}=planRows(date),R=planPick(A),t=planSum(R),y=addDay(date,-1),names=L=>L.map(c=>esc(c.name)).join(', ');
+ return `<div class="card"><h3>${date===tz()?'Aaj ki list':pk(date)+' ki list'}</h3><p class="hint" style="margin:4px 0 8px">Jin ko is din doodh jana hai, route ki tarteeb mein. "Saath" = jo item doodh ke saath taqreeban har dafa jata hai.</p>
+ ${V.length?`<div class="chips">${[['all','Sab'],...V.map((x,i)=>[i,'Route '+(i+1)]),...(A.some(r=>r.rt<0)?[[-1,'Baqi']]:[])].map(([k,l])=>`<button class="chip" aria-pressed="${plR===k}" onclick="plR=${k==='all'?"'all'":k};render()">${l}</button>`).join('')}</div>`:''}
+ <div class="sum"><span>Customers</span><b>${R.length}</b></div><div class="sum"><span>Doodh</span><b>${esc(t.m)}</b></div>${t.x?`<div class="sum"><span>Saath</span><b>${esc(t.x)}</b></div>`:''}
+ ${dayFilled(y)?'':`<p class="msg">${pk(y)} ki entry abhi nahi hui, is liye chhor kar walon ka andaza lagaya hai. Wo entry karne ke baad list pakki hogi.</p>`}
+ ${R.length?`${pdfBtn('pl','planPdf()')}<div class="btns" style="margin-top:8px"><button class="btn ghost" onclick="printHTML(planHTML())">🖨 Print</button><button class="btn ghost" onclick="wa(planText())">Text WhatsApp par</button></div>`:''}</div>
+ ${R.length?`<div class="card" style="padding:4px 12px">${planBlocks(R).map(b=>(b.h?`<div class="frh">${b.h} <span class="muted">(${b.R.length} customers · ${esc(planSum(b.R).m)})</span></div>`:'')+b.R.map(r=>`<div class="rrow"><div style="display:flex;justify-content:space-between;gap:10px"><span style="min-width:0"><b>${r.no}. ${esc(r.c.name)}</b> ${frTag(r.c)}</span><span class="plq" style="text-align:right">${esc(milkTxt(r.M))}</span></div>${r.c.addr?`<div class="hint">${esc(r.c.addr)}</div>`:''}${r.X.length?`<div style="font-size:15px">Saath: <b>${esc(exTxt(r.X))}</b></div>`:''}${r.miss?`<div class="hint">${esc(r.miss)}</div>`:''}</div>`).join('')).join('')}</div>`:'<p class="hint" style="text-align:center;padding:20px">Is din kisi ko doodh nahi jana.</p>'}
+ ${O.k.length+O.s.length+O.z.length?`<div class="card"><details><summary>Jo list mein nahi (${O.k.length+O.s.length+O.z.length})</summary>${[[O.k,'Kabhi kabhi wale (khud mangwate hain)'],[O.s,'30 din se doodh nahi gaya'],[O.z,'Is din 0 likha hai']].filter(x=>x[0].length).map(([L,h])=>`<p style="margin-top:10px"><b>${h}: ${L.length}</b><br><span class="hint">${names(L)}</span></p>`).join('')}</details></div>`:''}`}
 function routeV(){
- return `<div class="card"><h3>Route ki tarteeb</h3><p class="hint" style="margin:4px 0 0">Customers ko usi tarteeb mein rakhein jis mein rider ghar ghar jata hai. Roz wale aur ek din chhor kar wale sab ek hi list mein hain. ↑ ↓ se upar neeche karein, ya number badal kar seedha us jagah bhejein. Ye tarteeb Roz ki entry, Delivery ka register aur Rider ki list teeno mein lagti hai.</p></div>
+ return `<div class="card"><h3>Route ki tarteeb</h3><p class="hint" style="margin:4px 0 0">Customers ko usi tarteeb mein rakhein jis mein rider ghar ghar jata hai. Roz wale aur ek din chhor kar wale sab ek hi list mein hain. ↑ ↓ se upar neeche karein, ya number badal kar seedha us jagah bhejein. Ye tarteeb Roz ki entry, Delivery ka register aur Rider ki list teeno mein lagti hai.</p><p class="hint" style="margin:8px 0 0">Har naam ke neeche badal sakte hain ke kab leta hai aur kitna doodh jata hai. Halka likha hua number app ka andaza hai.</p></div>
+ ${routesV()}
  <input type="search" placeholder="Customer ka naam, pata ya number" value="${esc(rq)}" oninput="rq=this.value;$('#rtl').innerHTML=rtListV()" aria-label="Customer dhoondein">
  <div class="card" style="padding:4px 12px" id="rtl">${rtListV()}</div>`}
 // Numbers the list 1..N (removed customers after them) and uploads only the customers whose place changed.
@@ -1842,7 +1911,8 @@ function rtTo(id,v){const L=custs(),i=L.findIndex(c=>c.id===id);if(i<0)return;co
  if(p<0||p>L.length-1){alert(`Number 1 se ${L.length} tak likhein.`);render();return}
  L.splice(i,1);L.splice(p,0,c);rtSave(L)}
 // Customers are never deleted, only hidden, so their bills and baqaya stay.
-function offC(id,v){if(v&&!confirm('Ye customer list se hata dein? Us ka hisaab waisa hi rahega aur wapas laa sakte hain.'))return;const c=cst(id);c.off=v;c.u=now();mark('dc:'+id);bc=null;render()}
+function offC(id,v){if(v&&!confirm('Ye customer list se hata dein? Us ka hisaab waisa hi rahega aur wapas laa sakte hain.'))return;const c=cst(id),no=()=>custs().findIndex(x=>x.id===id)+1;
+ const was=no();c.off=v;c.u=now();mark('dc:'+id);if(v&&was)rtsShift(was,-1);else if(!v&&!was)rtsShift(no(),1);bc=null;render()}
 function addPay(id){const a=n($('#pa').value);if(!a){alert('Raqam likhein.');return}
  const p={id:nid(),day:date,c:id,a,m:$('#pm').value,note:$('#pn').value.trim(),del:false,u:now()};S.dl.py.push(p);mark('dp:'+p.id);render()}
 function delPay(pid){if(!confirm('Ye wasooli hatani hai?'))return;const p=S.dl.py.find(x=>x.id===pid);p.del=true;p.u=now();mark('dp:'+pid);render()}
@@ -2195,7 +2265,7 @@ const PK={items:'id',prices:'item_id',settings:'key',day_stock:'day,item_id',ent
 const OWNER_ONLY={it:1,pr:1,set:1,mp:1,mpr:1,mob:1,szk:1,shk:1,md:1,mr:1,mpy:1,mx:1,ba:1,bt:1,cs:1};
 const OWNER_TABLES={prices:1,settings:1,milk_parties:1,milk_rates:1,milk_days:1,milk_party_rates:1,milk_pay:1,milk_day_info:1,bank_accounts:1,bank_tx:1,costs:1};
 // Home delivery tables. The delivery man only reads item names and customers and writes deliveries.
-Object.assign(PK,{customers:'id',deliveries:'day,cust_id,item_id',dpay:'id'});Object.assign(OWNER_ONLY,{dc:1,dp:1,bp:1});OWNER_TABLES.dpay=1;
+Object.assign(PK,{customers:'id',deliveries:'day,cust_id,item_id',dpay:'id'});Object.assign(OWNER_ONLY,{dc:1,dp:1,bp:1,rt:1});OWNER_TABLES.dpay=1;
 // Production: recipes are written by the owner only; owner and staff write what was made.
 Object.assign(PK,{recipes:'id',production:'day,recipe_id'});OWNER_ONLY.rp=1;
 Object.assign(PK,{employees:'id'});OWNER_ONLY.em=1;OWNER_TABLES.employees=1;
@@ -2247,6 +2317,7 @@ function toRow(t,r){
  if(t==='mr'){const R=S.mk.mr[r];return R?['milk_rates',{day:r,mor:num(R.m),eve:num(R.e),u:R.u}]:null}
  if(t==='md'){const [d,id]=r.split('|'),x=(S.mk.d[d]||{})[id];if(!x)return null;const o={day:d,party_id:id,k:num(x.k),kc:num(x.kc),u:x.u};MF.forEach(k=>o[k]=num(x[k]));return['milk_days',o]}
  if(t==='mpr'){const [id,d]=r.split('|'),x=(S.mk.pr[id]||{})[d];return x?['milk_party_rates',{party_id:id,from_day:d,br:num(x.b),cr:num(x.c),ladj:num(x.l),sadj:num(x.s),gadj:num(x.g),qb:num(x.qb),qc:num(x.qc),u:x.u}]:null}
+ if(t==='rt')return['settings',{key:'routes',value:{v:S.dl.rt.v||[]},u:S.dl.rt.u}];
  if(t==='shk')return['settings',{key:'shk',value:{p:S.shk.p||{},s:S.shk.s||{}},u:S.shk.u}];
  if(t==='szk')return['settings',{key:'szk',value:{v:S.mk.szk.v||[]},u:S.mk.szk.u}];
  if(t==='mob'){const O=S.mk.ob[r];return O?['settings',{key:'mob:'+r,value:{v:n(O.v),d:O.d||null},u:O.u}]:null}
@@ -2292,6 +2363,7 @@ function merge(tb,r){
   L[r.item_id]={q:r.qty??'',r:r.rate??'',a:r.amount??'',n:r.note||'',del:r.deleted,u:r.u};return true}
  if(tb==='settings'){if(r.key==='cash0'&&r.u>S.c0u){S.cash0=n(r.value);S.c0u=r.u;return true}
   if(r.key==='bill'){if(r.u>(S.dl.bp.u||0)){S.dl.bp=Object.assign({shop:'',owner:'',phone:'',addr:'',web:'',offers:[]},r.value||{},{u:r.u});return true}return false}
+  if(r.key==='routes'){if(r.u>(S.dl.rt.u||0)){S.dl.rt={v:(r.value||{}).v||[],u:r.u};return true}return false}
   if(r.key==='shk'){if(r.u>(S.shk.u||0)){S.shk=Object.assign({},r.value||{},{u:r.u});return true}return false}
   if(r.key==='szk'){if(r.u>(S.mk.szk.u||0)){S.mk.szk={v:(r.value&&r.value.v)||[],u:r.u};return true}return false}
   if(r.key.startsWith('mob:')){const id=r.key.slice(4),O=S.mk.ob[id],v=r.value||{};if(!O||r.u>(O.u||0)){S.mk.ob[id]={v:n(v.v),d:v.d||'',u:r.u};return true}}return false}
@@ -2313,7 +2385,7 @@ function merge(tb,r){
 // Bump DATA_VER whenever a synced column is added. A phone or browser that read a row with an older app version
 // kept that row without the new field, and the row's edit time did not change, so it would never be read again.
 // On a new DATA_VER every row is read once more and the server copy wins even at the same edit time.
-const DATA_VER=14;
+const DATA_VER=15;
 async function pull(){let ch=false;const full=S.dv!==DATA_VER;if(full)S.cur={};
  for(const tb of Object.keys(PK)){if(!canPull(tb))continue;
   // Re-read the last minute too, so rows committed slightly out of order are not missed. Merging is idempotent.
@@ -2343,7 +2415,7 @@ async function doSync(){sbInit();if(!sb||!navigator.onLine){status();return}
   const r=m?m.role:'pending';if(!S.me||S.me.role!==r||S.me.email!==who)redraw=true;S.me={email:who,role:r};save();
   // Shop staff do not see home delivery: drop any copy this phone kept from before.
   if(r==='staff'&&(S.dl.cs.length||Object.keys(S.dl.d).length||S.dl.py.length)){S.dl.cs=[];S.dl.d={};S.dl.py=[];delete S.cur.customers;delete S.cur.deliveries;
-   for(const k in S.q)if(/^(dv|dc|dp|bp):/.test(k))delete S.q[k];redraw=true;save()}
+   for(const k in S.q)if(/^(dv|dc|dp|bp|rt):/.test(k))delete S.q[k];S.dl.rt={v:[],u:0};redraw=true;save()}
   // The same for the Doodh hisaab, which only the owner sees.
   if((r==='staff'||r==='delivery')&&(S.mk.ps.length||Object.keys(S.mk.d).length||Object.keys(S.mk.pay).length)){
    Object.assign(S.mk,{ps:[],mr:{},d:{},pr:{},ob:{},pay:{},x:{},szk:{v:[],u:0}});
@@ -2352,6 +2424,8 @@ async function doSync(){sbInit();if(!sb||!navigator.onLine){status();return}
   if(r==='owner'&&!S.seeded){const {count,error:ce}=await sb.from('items').select('id',{count:'exact',head:true});if(ce)throw ce;
    if(!count)S.items.forEach(it=>{S.q['it:'+it.id]=S.q['it:'+it.id]||1;S.q['pr:'+it.id]=S.q['pr:'+it.id]||1});S.seeded=true;save()}
   if(r!=='pending'){await push();if(await pull())redraw=true;if(r!=='delivery'&&await pullTk())redraw=true;if(r==='owner'&&markAI())await push();
+   // The rider's phone may read only the routes from settings.
+   if(r==='delivery'){const {data,error:re}=await sb.from('settings').select('*').eq('key','routes').maybeSingle();if(!re&&data&&merge('settings',data)){save();redraw=true}}
    if(r==='staff'){const {data,error:ee}=await sb.rpc('emp_names');if(!ee&&Array.isArray(data)){const L=data.map(x=>typeof x==='string'?x:Object.values(x)[0]);if(JSON.stringify(L)!==JSON.stringify(S.emn||[])){S.emn=L;save();redraw=true}}}}
   lastSync=new Date();syncErr=''}
  catch(e){syncErr=e.message||String(e)}
