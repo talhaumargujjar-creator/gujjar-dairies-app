@@ -91,7 +91,7 @@ nav button{display:flex;align-items:center;gap:14px}nav svg{width:26px;height:26
 .tot{background:var(--soft);border-radius:14px;padding:12px;margin-top:8px;border:0}
 .tkn{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center}.off .tkn{background:var(--redbg)}
 .hero{text-align:center}.hero svg{width:72px;height:72px;color:var(--d1)}.hero .go{background:var(--go)}
-#sy,#pt{white-space:nowrap;color:#a9efc9;font-weight:600}#sy:before,#pt:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:5px}#sy.w,#pt.w{color:#ffd98a}#sy.w:before,#pt.w:before{background:#ffb52e}
+.latec{border:2px solid #d98a00;background:#fff6e0;color:#4a3200}#sy,#pt{white-space:nowrap;color:#a9efc9;font-weight:600}#sy:before,#pt:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:5px}#sy.w,#pt.w{color:#ffd98a}#sy.w:before,#pt.w:before{background:#ffb52e}
 .pst{display:grid;gap:2px;padding:14px 16px;border-radius:12px;background:#fff1d6;color:#7a4a00;font-size:18px}.pst.ok{background:#dff5e7;color:#0d5c33}.card .pst{margin-bottom:12px}
 .login h2{font-size:22px}.lg{display:block;width:104px;height:44px;margin-bottom:3px}.brand{text-align:center;margin:4px 0 14px}.brand img{display:block;margin:0 auto 8px;max-width:100%;height:auto}.brand span{display:inline-block;background:var(--hot);color:#fff;font-weight:800;font-size:24px;letter-spacing:2px;padding:4px 26px;border-radius:8px}
 @media(max-width:480px){header{padding-left:12px;padding-right:12px;gap:10px}header b{font-size:17px}header small{font-size:14px;line-height:1.25;display:block}.next{padding:5px 14px}.next small{font-size:12px}.grid{grid-template-columns:1fr 1fr;gap:12px}#mb{padding:6px 10px}}
@@ -119,7 +119,7 @@ const KEY='gdt_v1',KEEP=40; // days of single tokens kept before they are folded
 const DEF={v:1,lk:2,items:[{id:'a1',n:'Lassi',u:'ADAD',r:150,c:'Dahi',p:'img/lassi.jpg',h:'i10'},{id:'a2',n:'Garam Doodh',u:'ADAD',r:160,c:'Milk',p:'img/garam.jpg',h:'i1795478046876'},{id:'a5',n:'Garam Doodh 100',u:'ADAD',r:100,c:'Milk',p:'img/garam.jpg',h:'',m:'a2'},{id:'a4',n:'Doodh Bottle',u:'ADAD',r:160,c:'Milk',p:'img/bottle.jpg',h:'i9'},{id:'a3',n:'Doodh Jalebi',u:'ADAD',r:200,c:'Milk',p:'img/jalebi.jpg',h:'i1795478062946'}],sy:1,q:{t:{},x:{},s:{},i:{}},sh:null,days:{},set:{shop:'GUJJAR DAIRIES',w:80,pm:'rawbt',cp:1}};
 DEF.items.forEach((i,k)=>{i.o=k});
 const UN=['ADAD','GLASS','KG','LITRE','PLATE'],frac=u=>u==='KG'||u==='LITRE';
-let S=read(),tab='token',cat='',find='',edI=null,cart={},vday='',lastNo=null;
+let S=read(),tab='token',cat='',find='',edI=null,cart={},vday='',lastNo=null,late='';
 function read(){try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return norm(s)}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 // Fill fields that data saved by the first version does not have.
 function norm(s){for(const i of s.items){const d=DEF.items.find(x=>x.id===i.id)||{};if(i.r===undefined)i.r=d.r||0;if(i.c===undefined)i.c=d.c||'';if(i.p===undefined)i.p=d.p||'';if(i.h===undefined)i.h=d.h||''}// Once only: Garam Doodh had no Hisaab item when links were first saved. A later choice by the owner is kept.
@@ -253,7 +253,7 @@ async function sync1(){const j=await tok(),R=SB+'/rest/v1/',H={apikey:SK,Authori
  fold();if(!S.days[vday]||vday===was)vday=cur()||keys()[0]||'';
  // Redraw only what cannot disturb someone who is typing or choosing items.
  if(tab==='list'||tab==='hisaab'||(tab==='token'&&(cur()!==was||!S.sh||(ni.length&&!$('qd').open&&document.activeElement?.id!=='sq')))||(tab==='set'&&ni.length&&!edI&&!$('nn').value&&!document.activeElement?.closest?.('input,select')))render();else head()}
-function out1(t){SP=null;spOk=false;spT0=0;setMe(null);AT=null;cart={};render();say(t)}
+function out1(t){late='';SP=null;spOk=false;spT0=0;setMe(null);AT=null;cart={};render();say(t)}
 function logout(){if(confirm('Logout karna hai? Dobara login ke liye internet chahiye hoga.'))out1('Logout ho gaya. Tokens isi tablet mein mehfooz hain.')}
 function vLogin(){return `<form class="card login" onsubmit="login(event)"><div class="brand"><img src="img/logo.png" width="236" height="100" alt="Gujjar Dairies"><span>TOKEN</span></div><h2>Login</h2><p class="mut">Shop: phone number ya naam. Owner: apni email.</p>
  <label for="em">Phone number, naam ya email</label><input id="em" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required><label for="pw1">Password</label><input id="pw1" type="password" autocomplete="current-password" required>
@@ -280,7 +280,7 @@ function fold(){const lim=new Date();lim.setDate(lim.getDate()-KEEP);const l=tod
 // A deleted token stays in the list, and two offline devices can use the same number: look tokens up by id.
 const nextN=D=>D.t.reduce((a,t)=>t.s===-1?a:Math.max(a,t.n),0)+1,live=(D,id)=>D?.t?.find(t=>t.id===id&&t.s!==-1);
 const TABS=()=>[['token','Token'],['list','List'],['hisaab','Sale Summary'],...(AP?[['prn','Manage Printer']]:[]),...(own()?[['set','Settings']]:[])];
-function head(){$('nx').textContent=S.sh?nextN(S.days[cur()]):'-';$('sy').hidden=!ME;$('day').textContent=!ME?pk(today()):(tab==='token'?'':TABS().find(x=>x[0]===tab)[1]+' · ')+(S.sh?'Shift '+shN(cur()):'Shift band hai');syT();ptT()}
+function head(){$('nx').textContent=late?nextN(S.days[late]):S.sh?nextN(S.days[cur()]):'-';$('sy').hidden=!ME;$('day').textContent=!ME?pk(today()):(tab==='token'?'':TABS().find(x=>x[0]===tab)[1]+' · ')+(late?'Purani shift '+shN(late):S.sh?'Shift '+shN(cur()):'Shift band hai');syT();ptT()}
 function render(){
  $('nav').hidden=$('mb').hidden=$('nxb').hidden=!ME;
  if(!ME){head();menu(false);$('m').className='';$('m').innerHTML=vLogin();return}
@@ -292,7 +292,7 @@ function render(){
 function gdBack(){if($('qd').open){$('qd').close();return true}if(document.body.classList.contains('mo')){menu(false);return true}if(ME&&tab!=='token'){go('token');return true}return false}
 function menu(on){document.body.classList.toggle('mo',on);$('mb').setAttribute('aria-expanded',on);if(on)$('nav').querySelector('button')?.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-function go(t){menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';render();scrollTo(0,0);if(t==='set'&&own())slGet()}
+function go(t){if(late){late='';cart={}}menu(false);tab=t;edI=null;find='';vday=cur()||keys()[0]||'';render();scrollTo(0,0);if(t==='set'&&own())slGet()}
 
 const pic=i=>i.p?`<img src="${i.p}" alt="">`:`<span class="ph">${esc(i.n[0])}</span>`;
 const cats=()=>[...new Set(items().map(i=>i.c).filter(Boolean))];
@@ -309,15 +309,15 @@ function shStart(){if(!canStart())return;if(first())return say('Online hisaab aa
 // Start Shift pressed by mistake: go back to the shift before it, only while the new one has no tokens.
 const canBack=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!(S.sh&&S.days[cur()].t.length)&&k===keys().filter(x=>x!==cur())[0];
 function shOpen(k){if(!canBack(k)||!confirm('Shift '+shN(k)+' dobara kholni hai?'))return;change(s=>{if(s.sh){if(s.days[s.sh.d].t.length)return;s.days[s.sh.d].x=1;touch(s,s.sh.d)}delete s.days[k].end;touch(s,k);fixSh(s)});go('token');sync()}
-function vToken(){if(!S.sh&&first())return `<div class="card login hero"><h2>Online hisaab aa raha hai</h2><p>Zara ruk jayein, agar shift chal rahi hai to khud khul jayegi.</p></div>`;if(!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2>${canStart()?`<p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button>`:'<p>Shift dukaan ke tablet ki Android app se shuru hoti hai, Shop ke login se. Shuru hote hi yahan khud nazar aayegi.</p>'}</div>`;
- const old=Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
- const lt=lastNo&&live(S.days[lastNo.d],lastNo.id);
- return `${old&&canStart()?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
+function vToken(){if(late&&!canLate(late))late='';if(!late&&!S.sh&&first())return `<div class="card login hero"><h2>Online hisaab aa raha hai</h2><p>Zara ruk jayein, agar shift chal rahi hai to khud khul jayegi.</p></div>`;if(!late&&!S.sh)return `<div class="card login hero">${ic('sun')}<h2>Shift band hai</h2>${canStart()?`<p>Token nikalne ke liye Start Shift dabayein. Raat 12 baje ke baad ke token bhi isi shift mein rahenge, jab tak agli dafa Start Shift na dabayein.</p><button class="go" onclick="shStart()">Start Shift</button>`:'<p>Shift dukaan ke tablet ki Android app se shuru hoti hai, Shop ke login se. Shuru hote hi yahan khud nazar aayegi.</p>'}</div>`;
+ const old=!late&&Date.now()-(S.days[cur()].at||Date.now())>23*36e5;const sel=items().filter(i=>cart[i.id]),fr=sel.filter(i=>frac(i.u)),C=cats();if(!C.includes(cat))cat='';
+ const lt=!late&&lastNo&&live(S.days[lastNo.d],lastNo.id);
+ return `${late?`<div class="card latec"><b>Purani shift ${shN(late)} mein token jor rahe hain</b><p>Item aur ginti chunein, phir neeche button dabayein. Rate aaj wala lagega. Parchi nahi niklegi.</p><button class="b" onclick="lateOff()">Wapas List mein</button></div>`:''}${old&&canStart()?`<div class="card"><b class="err">Ye shift ${dt(S.days[cur()].at)} se khuli hai.</b><p>Nayi shift ka waqt ho gaya ho to Start Shift dabayein, ye khud band ho jayegi.</p><button class="b" onclick="shStart()">Start Shift</button></div>`:''}<input id="sq" type="search" placeholder="Search" aria-label="Item dhoondein" autocomplete="off" value="${esc(find)}" oninput="find=this.value;$('gr').innerHTML=grid()">
  <div class="cats">${['',...C].map((c,k)=>`<button class="b ${cat===c?'on':''}" onclick="cat=['',...cats()][${k}];render()">${c?esc(c):'Sab'}</button>`).join('')}</div>
  <div class="grid" id="gr">${grid()}</div><p class="mut">Zyada ginti likhni ho to item ko dabaye rakhein.</p>
  ${fr.length?`<div class="card">${fr.map(i=>`<div class="row"><b class="g">${esc(i.n)}</b>${[.25,.5,1].map(q=>`<button class="b ${cart[i.id]===q?'on':''}" onclick="setq('${i.id}',${q})">${q===.25?'Pao':q===.5?'Aadha':'1'}</button>`).join('')}<button class="b" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button><span class="q">${cart[i.id]} ${i.u}</span><button class="b" aria-label="${esc(i.n)} zyada karein" onclick="step('${i.id}',1)">+</button></div>`).join('')}</div>`:''}
  ${lt?`<div class="card last"><span class="no">${lt.n}</span><span class="g">${lt.i.map(x=>esc(line(x))).join('<br>')}<br><b>${rs(ta(lt))}</b></span><button class="b" onclick="again('${lastNo.d}','${lt.id}')">Dobara print</button></div>`:''}
- <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">Token</button></div>`}
+ <div class="bar"><b>Total: ${sel.reduce((a,i)=>a+Math.round(cart[i.id]*i.r),0).toLocaleString('en-PK')}</b>${sel.length?'<button class="b red" onclick="cart={};render()">Saaf</button>':''}<button class="go" ${sel.length?'':'disabled'} onclick="issue()">${late?pk(lb(late)).slice(0,5)+' mein jorein':'Token'}</button></div>`}
 function grid(){const f=find.trim().toLowerCase(),L=items().filter(i=>(!cat||i.c===cat)&&i.n.toLowerCase().includes(f));
  return L.map(i=>{const q=cart[i.id];return `<div class="cell">${q?`<i>${q}</i><button class="mn" aria-label="${esc(i.n)} kam karein" onclick="step('${i.id}',-1)">−</button>`:''}<button class="it ${hue(i.n)} ${q?'on':''}" data-id="${i.id}" onclick="add('${i.id}')"><span class="top">${pic(i)}</span><span>${esc(i.n)}</span><span class="rs">${i.r?rs(i.r)+(i.u==='ADAD'?'':' / '+i.u):'Rate likhein'}</span></button></div>`}).join('')+(f?(L.length?'':'<p class="mut">Is naam ka item nahi mila.</p>'):own()?`<button class="it plus" onclick="go('set');$('nn').focus()">+ Naya item</button>`:'')}
 function add(id){const i=S.items.find(x=>x.id===id);setq(id,Math.min(999,(cart[id]||0)+1))}
@@ -335,15 +335,20 @@ addEventListener('contextmenu',e=>{const b=at(e);if(b){e.preventDefault();qOpen(
 addEventListener('click',e=>{if(held&&!e.target.closest?.('dialog')){held=false;e.preventDefault();e.stopPropagation()}},true)}
 function setq(id,q){q=Math.round(q*100)/100;if(q>0)cart[id]=Math.min(q,999);else delete cart[id];render()}
 function step(id,s){const i=S.items.find(x=>x.id===id);setq(id,cart[id]+s*(frac(i.u)?.25:1))}
-function issue(){if(!ME||!S.sh)return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
- const t=change(s=>{if(!s.sh)return 0;d=s.sh.d;const D=s.days[d];const at=Date.now(),t={id:at.toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0'),n:D.last=nextN(D),at,i:its,s:0};D.t.push(t);s.q.t[t.id]=d;return t});
- if(!t)return render();cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false);if(noBT&&!AP&&!sys())say('Token '+t.n+' save ho gaya. Parchi sirf Android tablet se nikalti hai.')}
+// The owner adds a forgotten token to a shift that is already over (late = its key), at today's rates. Its time is the end of that
+// shift; the id still holds the moment it was really made, which is how List knows to say so.
+const canLate=k=>own()&&k!==cur()&&!!S.days[k]?.t&&!!S.days[k].end,made=t=>parseInt(t.id.slice(0,-6),36),isLate=t=>made(t)-t.at>6e4;
+function lateOn(k){if(!canLate(k))return;go('token');cart={};late=k;render()}
+function lateOff(k=late){go('list');vday=k;render()}
+function issue(){if(late&&!canLate(late))return lateOff();if(!ME||(!S.sh&&!late))return;const its=items().filter(i=>cart[i.id]).map(i=>{const m=items().find(x=>x.id===i.m&&x.r>0);return [i.n,i.u,cart[i.id],i.r,...(m?[m.n+'|'+m.u,m.r]:[])]});if(!its.length)return;let d;
+ const t=change(s=>{if(late?!s.days[late]?.t:!s.sh)return 0;d=late||s.sh.d;const D=s.days[d];const now=Date.now(),at=late?Math.min(now,D.end||now):now,t={id:now.toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0'),n:D.last=nextN(D),at,i:its,s:0};D.t.push(t);s.q.t[t.id]=d;return t});
+ if(!t)return render();if(late){lateOff();sync();return say('Token '+t.n+' shift '+shN(d)+' mein jor diya. '+rs(ta(t)))}cart={};find='';lastNo={d,id:t.id};render();sync();out(t,S.set.cp,false);if(noBT&&!AP&&!sys())say('Token '+t.n+' save ho gaya. Parchi sirf Android tablet se nikalti hai.')}
 function again(d,id){const t=live(S.days[d],id);if(t)out(t,1,true)}
 
 const pickS=()=>keys().length?`<label for="vd">Shift</label><select id="vd" onchange="vday=this.value;render()">${keys().map(k=>`<option value="${k}" ${k===vday?'selected':''}>${shN(k)}${k===cur()?' (chal rahi hai)':''}</option>`).join('')}</select><p class="mut">${span(vday)}${lastAt(vday)?'<br>Aakhri token: '+dt(lastAt(vday)):''}</p>`:'<div class="card">Abhi koi shift nahi.</div>';
 function vList(){const D=S.days[vday],L=(D?.t||[]).slice().reverse();
- return `<div id="spc">${spV()}</div>${pickS()}
- <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no tkn">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${tm(t.at)}</small></span>
+ return `<div id="spc">${spV()}</div>${pickS()}${canLate(vday)?`<button class="b" style="width:100%;margin:8px 0" onclick="lateOn('${vday}')">+ Is purani shift mein token jorein</button>`:''}
+ <div class="card">${L.map(t=>`<div class="row ${t.s===-1?'off':''}"><span class="no tkn">${t.n}</span><span class="g">${t.i.map(x=>esc(line(x))).join('<br>')}<br><small class="mut">${rs(ta(t))} · ${isLate(t)?'baad mein jora, '+dt(made(t)):tm(t.at)}</small></span>
  ${t.s===-1?'<span class="tag r1">Delete kiya hua</span>':`<span class="acts"><button class="b" onclick="again('${vday}','${t.id}')">Print</button>${own()?`<button class="b red" onclick="if(confirm('Token ${t.n} delete karna hai? Ye ginti aur raqam se nikal jayega.'))del('${t.id}')">Delete</button>`:''}</span>`}</div>`).join('')||`<p class="mut">${D?.sum?'Is shift ke alag alag token ab nahi hain, sirf ginti hai.':'Koi token nahi.'}</p>`}</div>`}
 function del(id){if(!own())return;const k=vday;change(s=>{const t=live(s.days[k],id);if(t){t.s=-1;s.q.x[id]=k}});render();sync()}
 
@@ -460,6 +465,6 @@ fold();go('token');sync();check();prTell();prAsk(1);navigator.storage?.persist?.
 if('serviceWorker'in navigator){const sw=navigator.serviceWorker;let had=!!sw.controller,nv=false,last=Date.now();
  for(const e of['pointerdown','keydown'])addEventListener(e,()=>{last=Date.now()},true);
  sw.addEventListener('controllerchange',()=>{if(had)nv=true;had=true});
- setInterval(()=>{if(nv&&ME&&tab==='token'&&!Object.keys(cart).length&&!$('qd').open&&!document.body.classList.contains('mo')&&!document.activeElement?.matches?.('input,select,textarea')&&Date.now()-last>15000)location.reload()},3000);
+ setInterval(()=>{if(nv&&ME&&!late&&tab==='token'&&!Object.keys(cart).length&&!$('qd').open&&!document.body.classList.contains('mo')&&!document.activeElement?.matches?.('input,select,textarea')&&Date.now()-last>15000)location.reload()},3000);
  sw.register('sw.js').then(g=>{const up=()=>g.update().catch(()=>{});setInterval(up,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}).catch(()=>{})}
 </script></body></html>
