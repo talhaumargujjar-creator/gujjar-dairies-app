@@ -895,7 +895,7 @@ insert into public.token_names (name, unit, item_id, part)
   select l.data->>'n', coalesce(l.data->>'u', ''), k.item_id, k.part from public.token_list l, lateral public.token_link_of(l.data) k
   where not l.off and k.item_id is not null on conflict do nothing;
 insert into public.token_links (item_id, since, z)
-  select distinct k.item_id, date '2026-12-29', k.item_id in ('i1795478046876', 'i1795478062946') from public.token_list l, lateral public.token_link_of(l.data) k
+  select distinct k.item_id, date '2026-12-28', k.item_id in ('i1795478046876', 'i1795478062946') from public.token_list l, lateral public.token_link_of(l.data) k
   where not l.off and k.item_id is not null on conflict do nothing;
 
 -- One row per day and linked item: q = sold by token (small servings as money / main rate, rounded once per shift like the Token App's

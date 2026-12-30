@@ -506,7 +506,7 @@ function line(it){if(it.cn){const U=' '+cnU(it);const s=day(date).st[it.id]||{},
 // The result line of a token item. tin = what there was to sell.
 function tkLine(it,tin){const t=tkOf(it,date),s=day(date).st[it.id]||{},hand=has(s.cl),dq=role()==='staff'?n(t.dv):dday(date).q[it.id]||0,sd=sold(it,date),d=q2(sd-dq-t.q);
  return `<span class="tkl" style="flex-basis:100%">🎟 Token se bika: <b>${fq(t.q)}</b>${dq&&own()?` · delivery ${fq(dq)}`:''}${t.run?' · <span class="muted">shift abhi chal rahi hai</span>':''}</span>`
-  +(hand?`<span class="${Math.abs(d)>0.001?'neg':''}" style="flex-basis:100%">Closing owner ne khud likhi hai.${Math.abs(d)>0.001?` Is se bika ${fq(q2(sd-dq))} banta hai, token se ${d>0?fq(d)+' zyada':fq(-d)+' kam'}.`:''}</span>`:'')
+  +(hand?`<span class="${Math.abs(d)>0.001?'neg':''}" style="flex-basis:100%">Closing hath se likhi hai.${Math.abs(d)>0.001?` Is se bika ${fq(q2(sd-dq))} banta hai, token se ${d>0?fq(d)+' zyada':fq(-d)+' kam'}.`:''}</span>`:'')
   +(!t.z&&!hand&&clOf(it,date)<0?`<span class="neg" style="flex-basis:100%">Token stock se zyada hain. ${Object.values(S.pr.rc).some(r=>!r.off&&r.out===it.id)?'Aaj ki Production':'Purchase'} likhi hai?</span>`:'')
   +(t.z?'':`<span>Total ${fq(tin)}</span>`)+(own()?`<span><b>Rs ${f(csold(it,date)*rateOf(it,date))}</b></span>`:'')}
 // Only the owner may put a closing of their own; leaving it empty gives the counting back to the tokens.
@@ -2318,7 +2318,7 @@ async function pull(){let ch=false;const full=S.dv!==DATA_VER;if(full)S.cur={};
  if(full)S.dv=DATA_VER;save();return ch||full}
 // Token counts: worked out by the server for whole days, so a token deleted or added later in an old shift is right too.
 // The first time after opening the app every day is read, then only the last 40. A failure keeps what the phone already has.
-const TK0='2026-12-29';let tkAll=false;
+const TK0='2026-12-28';let tkAll=false;
 async function pullTk(){const from=tkAll&&addDay(tz(),-40)>TK0?addDay(tz(),-40):TK0,N={};
  for(let off=0;;off+=1000){const {data,error}=await sb.rpc('token_counts',{d0:from}).range(off,off+999);if(error||!Array.isArray(data))return false;
   data.forEach(x=>{(N[x.day]=N[x.day]||{})[x.item_id]={q:n(x.q),dv:n(x.dv),...(x.z?{z:1}:{}),...(x.run?{run:1}:{})}});if(data.length<1000)break}
