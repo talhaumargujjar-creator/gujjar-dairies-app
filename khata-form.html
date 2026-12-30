@@ -64,6 +64,8 @@ function shopPage(){let h=null,no=0;
   return r+`<tr><td class="no">${++no}</td><td class="nm">${esc(it.kg==='o'?it.name.replace(/ LASSI GLASS$/,'').replace(/^GHEE PACKING /,''):it.name.replace(/^(PRINTED|SADA) /,'').replace(/^(MILK SHOPPER|SHOPPING BAG) /,''))}</td><td></td><td></td><td></td><td></td><td></td></tr>`}).join('')}</table>
  <div class="ft"><span>P4 · Gujjar Dairies</span><span>Ye page app ke Stock → Shopper aur bag mein likhein</span></div></div>`}
 // Items whose purchase the app adds by itself (a Doodh party linked to the item, e.g. Johar → FULL FAT MILK).
+// Items sold by token: the app works their closing out (and, for z items, the purchase too).
+const tkD=!FD&&S&&S.tk?S.tk[Object.keys(S.tk).sort().pop()]||{}:{},tokIt=new Set(Object.keys(tkD));
 const autoIn=new Set(FD?FD.autoIn||[]:S&&S.mk&&S.mk.ps?S.mk.ps.filter(p=>p.si&&!p.off).map(p=>p.si):[]);
 // Fixed lines exactly as on the paper khata (the 21-10 cashbook page), in its order, so the register reads like the
 // khata every day; one-off names of a single day are written on the blank lines. Same lists as the app's SECS.
@@ -87,7 +89,7 @@ const head=(code,title)=>`${marks}<div class="hd"><div><h1>GUJJAR DAIRIES — DU
 const RULE='<div class="rule"><b>Qaide:</b> Sirf angrezi hindse 0-9 likhein, bare aur saaf. Khaali khana = kuch nahi hua. Sab bik gaya ho to <b>0</b> likhein. Ghalti ho to number <b>kaat kar</b> usi khane mein saaf dobara likhein, upar na likhein. Aadha kilo: 0.5. <b>Istemal</b> = jo bika nahi, dukaan mein kaam aaya (jaise doodh se dahi).</div>';
 function stockPage(code,title,list,start,extra){
  return `<div class="page">${head(code,title)}${RULE}<table><tr><th style="width:9mm">#</th><th style="width:62mm">ITEM</th><th>OPENING</th><th>PURCHASE</th><th>ISTEMAL</th><th>CLOSING</th></tr>
- ${list.map((it,i)=>`<tr><td class="no">${start+i}</td><td class="nm">${esc(it.name)}</td><td></td>${autoIn.has(it.id)?'<td class="auto">Doodh party ka<br>app khud jorti hai</td>':'<td></td>'}<td></td><td></td></tr>`).join('')}</table>${extra||''}
+ ${list.map((it,i)=>`<tr><td class="no">${start+i}</td><td class="nm">${esc(it.name)}</td><td></td>${autoIn.has(it.id)?'<td class="auto">Doodh party ka<br>app khud jorti hai</td>':(tkD[it.id]||{}).z?'<td class="auto">Token se</td>':'<td></td>'}<td></td>${tokIt.has(it.id)?'<td class="auto">Token se<br>khud aati hai</td>':'<td></td>'}</tr>`).join('')}</table>${extra||''}
  <div class="ft"><span>${code} · Gujjar Dairies</span><span>Opening = kal ki closing (app khud bhi check karegi)</span></div></div>`}
 function secTable([code,title,names,blank]){
  return `<div class="sec"><h2><span>${title}</span><span>${code}</span></h2><table><tr><th>NAAM (Urdu bhi chalega)</th><th class="am" style="width:24mm">RAQAM</th></tr>

@@ -854,3 +854,84 @@ revoke all on function public.token_printer_set(text, text, text, text, int[]) f
 revoke all on function public.token_printer_get() from public, anon;
 grant execute on function public.token_printer_set(text, text, text, text, int[]) to authenticated;
 grant execute on function public.token_printer_get() to authenticated;
+
+-- ---- Token counts for the Hisaab App (owner, 30/12): an item sold by token has its sale counted from the tokens, so its closing
+-- is worked out by itself. token_names = every name an item ever had in the Token App (a rename must not lose old tokens), with the
+-- Hisaab item it belongs to and how much of it one is (0.25 kg of ghee). token_links = from which day (until which day, not included)
+-- an item's sale comes from tokens; z = never has stock (Garam Doodh, Doodh Jalebi): purchase = sale = tokens, closing 0.
+-- Both are filled only by the trigger on token_list; nobody reads or writes them directly.
+create table if not exists public.token_names (name text not null, unit text not null, item_id text not null, part numeric not null default 1, primary key (name, unit));
+create table if not exists public.token_links (item_id text not null, since date not null, until date, z boolean not null default false, primary key (item_id, since));
+alter table public.token_names enable row level security;
+alter table public.token_links enable row level security;
+revoke all on public.token_names, public.token_links from anon, authenticated;
+create or replace function public.token_link_of(d jsonb, out item_id text, out part numeric)
+language sql immutable set search_path = '' as $$
+  select coalesce(nullif(d->>'h', ''), nullif(split_part(coalesce(d->>'hk', ''), '*', 1), '')),
+    case when coalesce(d->>'h', '') = '' and split_part(coalesce(d->>'hk', ''), '*', 2) ~ '^[0-9]+(\.[0-9]+)?$' then split_part(d->>'hk', '*', 2)::numeric else 1 end
+$$;
+create or replace function public.token_link_sync() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Karachi')::date;
+begin
+  insert into public.token_names (name, unit, item_id, part)
+    select l.data->>'n', coalesce(l.data->>'u', ''), k.item_id, k.part from public.token_list l, lateral public.token_link_of(l.data) k
+    where l.id = new.id and not l.off and k.item_id is not null and l.data->>'n' is not null
+    on conflict (name, unit) do update set item_id = excluded.item_id, part = excluded.part;
+  -- No token item points to it any more: from today its closing is written by hand again.
+  update public.token_links a set until = t where a.until is null
+    and not exists (select 1 from public.token_list l, lateral public.token_link_of(l.data) k where not l.off and k.item_id = a.item_id);
+  -- Newly linked: from tomorrow, because today's earlier sale had no tokens.
+  insert into public.token_links (item_id, since, z)
+    select distinct k.item_id, t + 1, coalesce((select b.z from public.token_links b where b.item_id = k.item_id order by b.since desc limit 1), false)
+    from public.token_list l, lateral public.token_link_of(l.data) k
+    where not l.off and k.item_id is not null and not exists (select 1 from public.token_links a where a.item_id = k.item_id and a.until is null)
+    on conflict (item_id, since) do update set until = null;
+  return null;
+end $$;
+drop trigger if exists token_list_links on public.token_list;
+create trigger token_list_links after insert or update on public.token_list for each row execute function public.token_link_sync();
+insert into public.token_names (name, unit, item_id, part)
+  select l.data->>'n', coalesce(l.data->>'u', ''), k.item_id, k.part from public.token_list l, lateral public.token_link_of(l.data) k
+  where not l.off and k.item_id is not null on conflict do nothing;
+insert into public.token_links (item_id, since, z)
+  select distinct k.item_id, date '2026-12-29', k.item_id in ('i1795478046876', 'i1795478062946') from public.token_list l, lateral public.token_link_of(l.data) k
+  where not l.off and k.item_id is not null on conflict do nothing;
+
+-- One row per day and linked item: q = sold by token (small servings as money / main rate, rounded once per shift like the Token App's
+-- Sale Summary), dv = went out on delivery (shop staff cannot read deliveries), run = that day's shift is still open.
+create or replace function public.token_counts(d0 date) returns table (day text, item_id text, q numeric, dv numeric, z boolean, run boolean)
+language sql stable security definer set search_path = '' as $$
+  with s as (select id, coalesce(day, left(id, 10))::date d, end_at is null run from public.token_shifts
+      where not del and public.is_member() and coalesce(day, left(id, 10))::date >= d0),
+    x as (select s.id, s.d, e.v from s join public.tokens t on t.shift = s.id and not t.del, lateral jsonb_array_elements(t.i) e(v)),
+    c as (select x.d, m.item_id, (x.v->>2)::numeric * m.part q from x join public.token_names m on m.name = x.v->>0 and m.unit = coalesce(x.v->>1, '')
+        where x.v->>5 is null
+      union all
+      select x.d, m.item_id, round(round(sum(round((x.v->>2)::numeric * (x.v->>3)::numeric) / nullif((x.v->>5)::numeric, 0)), 6)) * m.part
+        from x join public.token_names m on m.name || '|' || m.unit = x.v->>4 where x.v->>5 is not null group by x.id, x.d, m.item_id, m.part),
+    days as (select d, bool_or(run) run from s group by d)
+  select days.d::text, l.item_id, coalesce((select sum(c.q) from c where c.d = days.d and c.item_id = l.item_id), 0),
+    coalesce((select sum(v.qty) from public.deliveries v where v.day = days.d and v.item_id = l.item_id and not v.deleted), 0), l.z, days.run
+  from days join public.token_links l on days.d >= l.since and (l.until is null or days.d < l.until)
+  order by 1, 2
+$$;
+revoke all on function public.token_counts(date) from public, anon;
+grant execute on function public.token_counts(date) to authenticated;
+
+-- Only the owner may write a closing by hand for such an item (or a purchase for one that never has stock); staff rows keep what was there.
+create or replace function public.day_stock_token_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare k boolean;
+begin
+  if auth.uid() is null or public.is_owner() then return new; end if;
+  select z into k from public.token_links where item_id = new.item_id and new.day >= since and (until is null or new.day < until);
+  if found then
+    new.cl := case when tg_op = 'UPDATE' then old.cl end;
+    if k then new.pu := case when tg_op = 'UPDATE' then old.pu end; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists day_stock_token on public.day_stock;
+create trigger day_stock_token before insert or update on public.day_stock for each row execute function public.day_stock_token_guard();
+revoke all on function public.token_link_sync(), public.day_stock_token_guard(), public.token_link_of(jsonb) from public, anon, authenticated;
