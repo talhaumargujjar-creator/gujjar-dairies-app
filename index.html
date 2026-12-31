@@ -1695,6 +1695,7 @@ function billsV(){const ym=bm||ymOf(date),sent=S.dl.sent[ym]||{},s=bq.toLowerCas
  return `<div class="card"><div class="fld"><label for="bmo">Mahina</label><input type="month" id="bmo" value="${ym}" onchange="bm=this.value||null;render()"></div>
  <div class="sum"><span>${monName(ym)} ka maal</span><b>${f(M)}</b></div><div class="sum tot"><span>Sab customers ka kul baqi</span><b>${f(T)}</b></div>
  <p class="hint" style="margin-top:8px">Customer par tap karein: bill dekhein, WhatsApp par bhejein ya wasooli likhein.</p></div>
+ ${abV(ym)}
  ${nbV()}
  ${blV()}
  <input type="search" placeholder="Customer dhoondein" value="${esc(bq)}" oninput="bq=this.value;render();const e=$('input[type=search]');e.focus();e.setSelectionRange(e.value.length,e.value.length)" aria-label="Customer dhoondein">
@@ -1781,6 +1782,8 @@ async function addOffer(){const t=$('#oft').value.trim(),fl=$('#ofi').files[0];i
  let img='';if(fl)try{img=await shrink(fl)}catch(e){alert('Ye tasveer nahi khul saki. Doosri chunein.');return}
  const B=S.dl.bp;B.offers.push({id:nid(),t,img});B.u=now();OPEN.bp=true;mark('bp:bill');render()}
 function delOffer(id){if(!confirm('Ye offer hatana hai?'))return;const B=S.dl.bp;B.offers=B.offers.filter(o=>o.id!==id);B.u=now();mark('bp:bill');render()}
+const billTicks=()=>`<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${bdet?'checked':''} onchange="setBdet(this.checked)"> Bill mein detail (items) dikhayein</label>
+ <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${brem?'checked':''} onchange="setBrem(this.checked)"> Bill mein remarks (note) dikhayein</label>`;
 function billV(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),R=(l,v,k)=>`<div class="sum${k?' '+k:''}"><span>${l}</span><b>${v}</b></div>`;
  return `<button class="link" onclick="bc=null;render()">← Sab customers</button>
  <div class="card"><h3>${esc(c.name)}</h3>${c.addr?`<p class="hint">${esc(c.addr)}</p>`:''}<p class="hint">Bill: ${monName(ym)} · Saman: ${FR[frOf(c)]}</p>
@@ -1790,8 +1793,7 @@ function billV(id){const c=cst(id),ym=bm||ymOf(date),m=cmon(id,ym),R=(l,v,k)=>`<
  ${m.pays.map(p=>`<div class="sum"><span>Wasooli ${pk(p.day)} ${p.m==='cash'?'(galla)':'(online)'}${p.note?' · '+esc(p.note):''}</span><span style="display:flex;align-items:center;font-weight:700">−${f(p.a)}<button class="x" onclick="delPay('${p.id}')" aria-label="Wasooli hatayen">✕</button></span></div>`).join('')}
  ${R('Kul baqi','Rs '+f(m.due),'tot')}</div>
  <div class="fld" style="margin-top:12px"><label for="wph">WhatsApp number</label><input type="tel" id="wph" value="${esc(c.phone||'')}" placeholder="03xx xxxxxxx" onchange="upC('${id}','phone',this.value)"></div>
- <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${bdet?'checked':''} onchange="setBdet(this.checked)"> Bill mein detail (items) dikhayein</label>
- <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px"><input type="checkbox" style="width:24px;height:24px" ${brem?'checked':''} onchange="setBrem(this.checked)"> Bill mein remarks (note) dikhayein</label>
+ ${billTicks()}
  ${pdfBtn('d:'+id,`pdfBill('${id}')`)}
  <div class="btns"><button class="btn ghost" style="flex:1" onclick="sendWA('${id}')">Text WhatsApp par</button><button class="btn ghost" style="flex:1" onclick="printBill('${id}')">PDF / Print</button></div>
  ${(S.dl.sent[ym]||{})[id]?'<p class="msg ok">✓ Is mahine ka bill bhej diya</p>':''}
@@ -1996,6 +1998,9 @@ const PDFL=['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min
 const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`)&&(u.includes('jspdf')?window.jspdf:window.html2canvas))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.appendChild(s)});
 // PDFR = {key, file, done} of the bill made last; key tells which bill page shows its "PDF tayyar hai" button.
 let PDFR=null,pdfBusy=null;
+// Always one page (owner): a long bill is shrunk to fit the page height and centred.
+function pdfFit(pdf,cv){const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),mg=16;let iw=W-2*mg,ih=cv.height*iw/cv.width;if(ih>H-2*mg){ih=H-2*mg;iw=cv.width*ih/cv.height}
+ pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-iw)/2,mg,iw,ih)}
 async function pdfMake(key,html,name,done,multi){if(pdfBusy)return;pdfBusy=key;PDFR=null;render();
  try{await Promise.all(PDFL.map(loadJs))}catch(e){pdfBusy=null;render();alert('PDF banane ke liye pehli dafa internet chahiye. Internet chala kar dobara dabayein.');return}
  const el=document.createElement('div');el.id='pdfb';el.innerHTML=html;document.body.appendChild(el);
@@ -2010,9 +2015,7 @@ async function pdfMake(key,html,name,done,multi){if(pdfBusy)return;pdfBusy=key;P
     const h=Math.round((e-s)*k),pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,pc.width,h);g.drawImage(cv,0,Math.round(s*k),cv.width,h,0,0,cv.width,h);
     if(pg)pdf.addPage();const iw=W-2*mg;pdf.addImage(pc.toDataURL('image/jpeg',0.9),'JPEG',mg,mg,iw,h*iw/cv.width);pdf.setFontSize(8);pdf.text(String(pg+1),W/2,H-6,{align:'center'});s=e}
   }else{
-  // Always one page (owner): a long bill is shrunk to fit the page height and centred.
-  let iw=W-2*mg,ih=cv.height*iw/cv.width;if(ih>H-2*mg){ih=H-2*mg;iw=cv.width*ih/cv.height}
-  pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-iw)/2,mg,iw,ih);
+  pdfFit(pdf,cv);
   }
   PDFR={key,done,file:new File([pdf.output('blob')],(name+'.pdf').replace(/[\\/:*?"<>|]/g,''),{type:'application/pdf'})}}
  catch(e){alert('PDF nahi ban saka. Dobara koshish karein.')}finally{el.remove();pdfBusy=null}
@@ -2027,6 +2030,43 @@ const pdfBtn=(key,call)=>PDFR&&PDFR.key===key?`<button class="btn full" style="m
 function pdfBill(id){const c=cst(id),ym=bm||ymOf(date);return pdfMake('d:'+id,billHTML(id),`${c.name} ${monName(ym)} bill`,()=>{(S.dl.sent[ym]=S.dl.sent[ym]||{})[id]=1;save()})}
 function ubPdf(){return pdfMake('u:'+ubn,ubHTML(),`${ubn} udhaar bill ${pk(ubt).replace(/\//g,'-')}`)}
 function mbPdf(){const p=S.mk.ps.find(x=>x.id===mbp);return pdfMake('m:'+mbp,mbHTML(),`${p.name} doodh bill ${pk(mbt).replace(/\//g,'-')}`)}
+
+// ---- Sab customers ke bill ek saath (owner, 01/01): every customer's PDF in one go, named "Naam - December 2026 - Rs 12,345.pdf"
+// (amount = Total due). Either one file after another into Downloads (the browser asks once), or all inside one ZIP.
+const fileSafe=x=>String(x).replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim();
+function abRows(ym){const R=S.dl.cs.slice().sort(byDl).map(c=>({c,m:cmon(c.id,ym)})).filter(({m})=>Math.round(m.amt)||Math.round(m.due)>0),N={},seen={};
+ R.forEach(({c})=>{const k=nkey(c.name);N[k]=(N[k]||0)+1});
+ // Customers with the same name also get their address, so the files can be told apart.
+ return R.map(x=>{const {c,m}=x;let b=fileSafe(c.name+(N[nkey(c.name)]>1&&c.addr?' ('+c.addr+')':'')).slice(0,90).trim()+` - ${monName(ym)} - Rs ${f(m.due)}`;const k=b.toUpperCase();seen[k]=(seen[k]||0)+1;if(seen[k]>1)b+=` (${seen[k]})`;return {...x,file:b+'.pdf'}})}
+let abRun=null;
+async function billBlob(id){const el=document.createElement('div');el.id='pdfb';el.innerHTML=billHTML(id);document.body.appendChild(el);
+ try{await Promise.all([...el.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));const cv=await html2canvas(el,{scale:2,backgroundColor:'#fff'}),pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});pdfFit(pdf,cv);return pdf.output('blob')}finally{el.remove()}}
+const saveBlob=(b,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+const abText=()=>abRun?`${abRun.i} / ${abRun.n} bill ban gaye…`:'';
+async function allBills(zip){if(pdfBusy||abRun)return;const ym=bm||ymOf(date),R=abRows(ym),run=abRun={i:0,n:R.length,stop:false},Z=[];if(!R.length){abRun=null;return}
+ pdfBusy='all';render();let bad=[];
+ try{await Promise.all(PDFL.map(loadJs))}catch(e){pdfBusy=abRun=null;render();alert('PDF banane ke liye pehli dafa internet chahiye. Internet chala kar dobara dabayein.');return}
+ for(const x of R){if(run.stop)break;
+  // billHTML follows the month chosen on the page, so hold it to the month this run started with.
+  const was=bm;let blob=null;try{bm=ym;const p=billBlob(x.c.id);bm=was;blob=await p}catch(e){bm=was}
+  if(blob){if(zip)Z.push([x.file,new Uint8Array(await blob.arrayBuffer())]);else{saveBlob(blob,x.file);await new Promise(o=>setTimeout(o,350))}}else bad.push(x.c.name);
+  run.i++;const e=$('#abt');if(e)e.textContent=abText()}
+ if(zip&&Z.length&&!run.stop)saveBlob(zipStore(Z),`Bills ${monName(ym)}.zip`);
+ pdfBusy=abRun=null;render();
+ alert(run.stop?`Rok diya. ${zip?'ZIP nahi bani.':run.i+' bill save ho chuke hain.'}`:`${R.length-bad.length} bill ${zip?'ZIP mein ':''}save ho gaye. Downloads folder mein dekhein.${bad.length?'\nYe nahi ban sake: '+bad.join(', '):''}`)}
+// A plain ZIP without compression (PDFs hardly shrink anyway), so no extra library is needed.
+function zipStore(F){const T=zipStore.t||(zipStore.t=Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?i>>>1^0xEDB88320:i>>>1;return i>>>0})),te=new TextEncoder(),P=[],C=[];let off=0,cs=0;
+ const D=new Date(),tm=D.getHours()<<11|D.getMinutes()<<5|D.getSeconds()>>1,dt=(D.getFullYear()-1980)<<9|(D.getMonth()+1)<<5|D.getDate();
+ const rec=L=>{const b=new Uint8Array(L.reduce((s,[z])=>s+z,0)),v=new DataView(b.buffer);let o=0;L.forEach(([z,x])=>{z===2?v.setUint16(o,x,true):v.setUint32(o,x,true);o+=z});return b};
+ for(const [name,b] of F){const nm=te.encode(name);let c=~0;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^c>>>8;c=~c>>>0;
+  const h=[[2,20],[2,0x800],[2,0],[2,tm],[2,dt],[4,c],[4,b.length],[4,b.length],[2,nm.length],[2,0]];
+  P.push(rec([[4,0x04034b50],...h]),nm,b);const ce=rec([[4,0x02014b50],[2,20],...h,[2,0],[2,0],[2,0],[4,0],[4,off]]);C.push(ce,nm);off+=30+nm.length+b.length;cs+=46+nm.length}
+ return new Blob([...P,...C,rec([[4,0x06054b50],[2,0],[2,0],[2,F.length],[2,F.length],[4,cs],[4,off],[2,0]])],{type:'application/zip'})}
+function abV(ym){const n=abRows(ym).length;if(!n)return '';
+ return `<div class="card"><h3>Sab customers ke bill ek saath</h3><p class="hint" style="margin:4px 0 0">${monName(ym)} ke ${n} bill, har customer ki alag PDF. File ka naam: customer, mahina, saal aur kul raqam.</p>
+ ${abRun?`<p class="msg" id="abt">${abText()}</p><p class="hint" style="margin-top:6px">Page khula rakhein.</p><button class="btn ghost full" style="margin-top:8px" onclick="abRun.stop=true">Rokein</button>`
+ :`${billTicks()}<button class="btn full" style="margin-top:12px" ${pdfBusy?'disabled':''} onclick="allBills(false)">⬇ Sab bill download karein (${n})</button><button class="btn ghost full" style="margin-top:8px" ${pdfBusy?'disabled':''} onclick="allBills(true)">Sab ek ZIP file mein</button>
+ <p class="hint" style="margin-top:8px">Browser pehli dafa poochay ke kai files download karni hain to "Allow" dabayein. iPhone par ZIP wala button behtar hai.</p>`}</div>`}
 
 // Value of stock left at the end of a day: closing (or opening if no closing yet) × cost on that day.
 function stockVal(d){return act().reduce((a,it)=>{const q=clOf(it,d)??opening(it,d);return a+Math.max(0,q)*costOf(it,d)},0)}
