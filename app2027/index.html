@@ -597,8 +597,14 @@ function shCard(it){const s=lsOf(date,it.id,'n')||{},u=cnU(it),x=shAt(it,date);
 function shRate(id,v){const C=S.cs[id]=S.cs[id]||{};C[date]={c:v===''?'':n(v),u:now()};mark('cs:'+id+'|'+date);shRedraw(id)}
 // The owner's opening, once per item: stock apart from the counter, what is on the counter, and its rate.
 function shOpV(it){const u=cnU(it),i=(k,l,v)=>`<div class="fld"><label for="so_${k}_${it.id}">${l}</label><input type="number" inputmode="decimal" id="so_${k}_${it.id}" value="${has(v)?v:''}" placeholder="0"></div>`;
- return `<p class="hint" style="margin:0 0 6px">Opening 01/01/2027, ${u==='kg'?'kg mein':'ginti mein'}:</p><div class="g3">${i('op','Stock mein',it.op)}${i('co','Counter par',it.co)}${i('sr','Rate (fi '+u+')',y7g('sr',it.id))}</div><button class="btn full" onclick="shOpSave('${it.id}')">Opening save karein</button>`}
+ return `<p class="hint" style="margin:0 0 6px">Opening 01/01/2027, ${u==='kg'?'kg mein':'ginti mein'}:</p><div class="g3">${i('op','Stock mein',it.op)}${i('co','Counter par',it.co)}${i('sr','Rate (fi '+u+')',y7g('sr',it.id))}</div><button class="btn full" onclick="shOpSave('${it.id}')">Opening save karein</button>${shSet(it)?`<div class="fld" style="margin-top:10px"><label for="so_am_${it.id}">Aur mila (${u}), purani opening mein judega</label><input type="text" autocomplete="off" id="so_am_${it.id}" placeholder="5+3.2"></div><button class="btn ghost full" onclick="shOpMore('${it.id}')">Opening mein jodein</button>`:''}`}
+// More of the opening stock found later (owner, 01/01/2027): added to "Stock mein", not a purchase, so the maker's khata does not move.
+function shOpMore(id){const it=shIt(id),x=$('#so_am_'+id).value.trim(),a=evx(x),u=cnU(it);if(!x||!a){alert('Jitna aur mila wo likhein, jaise 5 ya 5+3.2');return}
+ const o=n(it.op),t=Math.round((o+a)*1000)/1000;if(t<0){alert('Opening 0 se kam nahi ho sakti.');return}
+ if(!confirm(`${it.name}\n${fq(o)} ${a<0?'−':'+'} ${fq(Math.abs(a))} = ${fq(t)} ${u}\n\nOpening ${fq(t)} ${u} kar dein?`))return;
+ it.op=t;shMark(it);const y=scrollY;render();scrollTo(0,y)}
 function shOpSave(id){const it=shIt(id),g=k=>$('#so_'+k+'_'+id).value.trim(),a=g('op'),c=g('co'),r=g('sr');if(a===''&&c===''){alert('Stock ya counter ki ginti likhein. Kuch na ho to 0 likhein.');return}
+ if($('#so_am_'+id)?.value.trim()){alert('"Aur mila" mein likha hua hai. Us ke liye "Opening mein jodein" dabayein, ya wo khana khaali karein.');return}
  it.op=n(a);it.co=n(c);shMark(it);if(r!=='')y7set('sr',id,n(r));const y=scrollY;render();scrollTo(0,y)}
 function shAdd(){const nm=$('#shn').value.trim().toUpperCase(),g=$('#shg').value;if(!nm||!g){alert('Naam aur qism dono likhein.');return}
  const it={id:'n27_'+Date.now().toString(36),name:nm,g,un:g==='o'?'piece':'kg',ord:S.sh.reduce((m,x)=>Math.max(m,x.ord??0),0)+1,off:false,lo:g==='o'?100:5,op:'',co:''};S.sh.push(it);shMark(it);render()}
