@@ -559,16 +559,20 @@ function noAccV(){return gate(`<div class="card"><h3>Owner ki ijazat ka intezar<
 const KG={p:'Printed shopper aur bag',s:'Sada shopper aur bag',o:'Lassi glass'};
 const lsOf=(d,id,l)=>((S.ls[d]||{})[id]||{})[l],shIt=id=>S.sh.find(x=>x.id===id),cnU=it=>it.un||'kg';
 const shAct=()=>S.sh.filter(x=>!x.off).sort((a,b)=>'pso'.indexOf(a.g)-'pso'.indexOf(b.g)||(a.ord??1e6)-(b.ord??1e6));
+// Leak shoppers (owner, 01/01/2027): an own line, id ..._leak. pu = leak maal found today, us = given back to the maker, no counter and no value.
+// What is given back × that day's rate comes off the maker's khata.
+const isLeak=it=>/_leak$/.test(it.id);
 const shSet=it=>has(it.op)||has(it.co);
 function shRun(it){const k='sr'+it.id;if(MEMO[k])return MEMO[k];let b=n(it.op)+n(it.co),c=n(it.co),lr=y7v('sr',it.id),av=lr;const L=[];
  for(const d of (MEMO.shd||(MEMO.shd=Object.keys(S.ls).filter(x=>x>=Y0).sort()))){const s=lsOf(d,it.id,'n');if(!s||!(has(s.pu)||has(s.us)||has(s.cl)))continue;
-  const pu=n(s.pu),us=n(s.us),use=has(s.cl)?q2(c+us-n(s.cl)):null,o={d,op:b,co:c,pu,us,cl:has(s.cl)?n(s.cl):null,use};
+  const pu=n(s.pu),us=n(s.us),use=isLeak(it)?us:has(s.cl)?q2(c+us-n(s.cl)):null,o={d,op:b,co:c,pu,us,cl:has(s.cl)?n(s.cl):null,use};
+  if(isLeak(it)){const C=(S.cs[it.id]||{})[d];if(C&&has(C.c))lr=n(C.c);b=q2(b+pu-us);L.push(Object.assign(o,{b,cc:0,lr,av:0}));continue}
   if(pu){const C=(S.cs[it.id]||{})[d];if(C&&has(C.c))lr=n(C.c);const q0=Math.max(0,b);av=q0+pu>0?(q0*av+pu*lr)/(q0+pu):lr}
   b=q2(b+pu-(use||0));c=q2(use==null?c+us:n(s.cl));L.push(Object.assign(o,{b,cc:c,lr,av}))}
  return MEMO[k]=L}
 // The item at the end of day d: op/co = its opening and the counter's opening that day, b = balance, cc = on the counter, av = ausat rate, lr = last rate.
 function shAt(it,d){const L=shRun(it);let x=null;for(const r of L){if(r.d>d)break;x=r}
- if(x&&x.d===d)return x;const r0=y7v('sr',it.id),b=x?x.b:q2(n(it.op)+n(it.co)),c=x?x.cc:n(it.co);return {d,op:b,co:c,pu:0,us:0,cl:null,use:null,b,cc:c,lr:x?x.lr:r0,av:x?x.av:r0}}
+ if(x&&x.d===d)return x;const r0=y7v('sr',it.id),b=x?x.b:q2(n(it.op)+n(it.co)),c=x?x.cc:n(it.co);return {d,op:b,co:c,pu:0,us:0,cl:null,use:null,b,cc:c,lr:x?x.lr:r0,av:isLeak(it)?0:x?x.av:r0}}
 const shLow=(it,d)=>shSet(it)&&n(it.lo)>0&&shAt(it,d).b<n(it.lo),lowItems=()=>shAct().filter(it=>shLow(it,date));
 const shVal=(it,d)=>{const x=shAt(it,d);return Math.max(0,x.b)*x.av};
 function shMark(it){it.u=now();mark('sh:'+it.id)}
@@ -577,7 +581,8 @@ function setL(id,k,el){if(/\+/.test(el.value))el.value=String(q2(el.value.split(
  const A=S.ls[date]=S.ls[date]||{},B=A[id]=A[id]||{},s=B.n=B.n||{pu:'',us:'',cl:'',u:0};s[k]=v;s.u=now();mark('ls:'+date+'|'+id+'|n');shRedraw(id)}
 // Only the numbers change, so the keyboard can stay on the next box.
 function shRedraw(id){const e=$('#shr_'+id);if(e)e.innerHTML=shRes(shIt(id));const v=$('#cnvt');if(v)v.textContent='Rs '+f(shAct().reduce((s,it)=>s+shVal(it,date),0))}
-function shRes(it){const x=shAt(it,date),u=cnU(it),st=q2(x.b-x.cc),pend=x.cl==null&&(x.us||x.co);
+function shRes(it){if(isLeak(it)){const x=shAt(it,date);return `${x.b<0?'<p class="neg" style="margin:0 0 4px">Jitna leak maal tha us se zyada wapas likha hai.</p>':''}<div class="sum tot"><span>Leak maal baqi</span><b>${fq(x.b)} kg</b></div>${own()&&x.us?`<p class="hint" style="margin:4px 0 0">Khate se kam hua: <b>Rs ${f(x.us*x.lr)}</b></p>`:''}`}
+ const x=shAt(it,date),u=cnU(it),st=q2(x.b-x.cc),pend=x.cl==null&&(x.us||x.co);
  return (x.use!=null&&x.use<0?'<p class="neg" style="margin:0 0 4px">Counter closing zyada hai. Aaj nikala hua likha hai?</p>':st<0?'<p class="neg" style="margin:0 0 4px">Stock se zyada nikal gaya. Purchase likhi hai?</p>':'')
  +`<div class="sum"><span>Aaj ka istemal${x.cl!=null?`<br><small class="muted">${fq(x.co)} + ${fq(x.us)} − ${fq(x.cl)}</small>`:''}</span><b>${x.use==null?(pend?'Closing likhein':'—'):fq(x.use)+' '+u}</b></div>
  <div class="sum tot"><span>Bacha hua stock</span><b>${fq(x.b)} ${u}</b></div>${shLow(it,date)?`<p class="neg" style="margin:4px 0 0">⚠ Kam hai (${fq(it.lo)} ${u} se kam), naya order dein</p>`:''}
@@ -587,8 +592,8 @@ function shCard(it){const s=lsOf(date,it.id,'n')||{},u=cnU(it),x=shAt(it,date);
  const I=(k,l,ph)=>`<div class="f"><label style="white-space:normal;line-height:1.15;min-height:2.3em;display:flex;align-items:flex-end;justify-content:center" for="sh${k}${it.id}">${l}</label><input type="text" inputmode="decimal" class="shin" enterkeyhint="next" id="sh${k}${it.id}" value="${esc(s[k]??'')}" placeholder="${ph||''}" onchange="setL('${it.id}','${k}',this)"></div>`;
  const C=(S.cs[it.id]||{})[date];
  return `<div class="card item"><div class="ih"><b>${esc(it.name)}</b><span class="tag">${u}</span></div>
- <div class="g4"><div class="f"><span class="l" style="min-height:2.3em;display:flex;align-items:flex-end;justify-content:center;line-height:1.15">Opening</span><div class="v">${fq(x.op)}</div></div>${I('pu','Purchase')}${I('us','Istemal (nikala)','2+1.5')}${I('cl','Counter closing')}</div><div id="shr_${it.id}" style="margin-top:8px">${shRes(it)}</div>
- ${own()?`<div class="row" style="margin-top:6px;gap:8px;border:0"><label for="shp_${it.id}" style="min-width:0;font-size:14px">Aaj ki purchase ka rate (fi ${u})</label><input type="number" inputmode="decimal" class="qi" id="shp_${it.id}" value="${C&&has(C.c)?C.c:''}" placeholder="${fq(x.lr)}" onchange="shRate('${it.id}',this.value)"></div>`:''}</div>`}
+ ${isLeak(it)?`<div class="g3"><div class="f"><span class="l" style="min-height:2.3em;display:flex;align-items:flex-end;justify-content:center;line-height:1.15">Opening</span><div class="v">${fq(x.op)}</div></div>${I('pu','Aaj leak nikla')}${I('us','Wapas kiya')}</div>`:`<div class="g4"><div class="f"><span class="l" style="min-height:2.3em;display:flex;align-items:flex-end;justify-content:center;line-height:1.15">Opening</span><div class="v">${fq(x.op)}</div></div>${I('pu','Purchase')}${I('us','Istemal (nikala)','2+1.5')}${I('cl','Counter closing')}</div>`}<div id="shr_${it.id}" style="margin-top:8px">${shRes(it)}</div>
+ ${own()?`<div class="row" style="margin-top:6px;gap:8px;border:0"><label for="shp_${it.id}" style="min-width:0;font-size:14px">${isLeak(it)?'Wapasi ka rate':'Aaj ki purchase ka rate'} (fi ${u})</label><input type="number" inputmode="decimal" class="qi" id="shp_${it.id}" value="${C&&has(C.c)?C.c:''}" placeholder="${fq(x.lr)}" onchange="shRate('${it.id}',this.value)"></div>`:''}</div>`}
 function shRate(id,v){const C=S.cs[id]=S.cs[id]||{};C[date]={c:v===''?'':n(v),u:now()};mark('cs:'+id+'|'+date);shRedraw(id)}
 // The owner's opening, once per item: stock apart from the counter, what is on the counter, and its rate.
 function shOpV(it){const u=cnU(it),i=(k,l,v)=>`<div class="fld"><label for="so_${k}_${it.id}">${l}</label><input type="number" inputmode="decimal" id="so_${k}_${it.id}" value="${has(v)?v:''}" placeholder="0"></div>`;
@@ -598,12 +603,12 @@ function shOpSave(id){const it=shIt(id),g=k=>$('#so_'+k+'_'+id).value.trim(),a=g
 function shAdd(){const nm=$('#shn').value.trim().toUpperCase(),g=$('#shg').value;if(!nm||!g){alert('Naam aur qism dono likhein.');return}
  const it={id:'n27_'+Date.now().toString(36),name:nm,g,un:g==='o'?'piece':'kg',ord:S.sh.reduce((m,x)=>Math.max(m,x.ord??0),0)+1,off:false,lo:g==='o'?100:5,op:'',co:''};S.sh.push(it);shMark(it);render()}
 function shUp(id,k,v){const it=shIt(id);if(k==='off'){if(v&&!confirm(`"${it.name}" list se hatayein? Purana hisaab waisa hi rahega.`))return;it.off=v}else if(k==='lo')it.lo=String(v).trim()===''?'':n(v);shMark(it);const y=scrollY;render();scrollTo(0,y)}
-const shType=it=>it.g==='o'?'Lassi glass':/BAG/.test(it.name)?'Shopping bag':/COW/.test(it.name)?'Cow doodh ke shopper':/BHAINS/.test(it.name)?'Bhains doodh ke shopper':'Doodh ke shopper';
+const shType=it=>isLeak(it)?'Leak maal (wapas karne wala)':it.g==='o'?'Lassi glass':/BAG/.test(it.name)?'Shopping bag':/COW/.test(it.name)?'Cow doodh ke shopper':/BHAINS/.test(it.name)?'Bhains doodh ke shopper':'Doodh ke shopper';
 const shList=(L,fn)=>{let t=null;return L.map(it=>{const x=shType(it),h=x!==t?`<div class="frh">${x}</div>`:'';t=x;return h+fn(it)}).join('')};
 // The makers' khate: maal aaya = purchase × that day's rate; payment = a Hisaab name and/or a Cash in hand hissa, from Y0 on.
 const shkK=g=>{const r=S.cb.find(x=>x.k==='r'&&!x.del&&/PRINT/i.test(x.name||'')),D=k=>y7g('shk',g+'_'+k);return {x:D('x')??(g==='s'?'SADA SHOPPER WALA':''),r:D('r')??(g==='p'&&r?r.id:''),ob:n(D('ob')),set:has(D('ob'))}};
 function shkState(g){const K=shkK(g),rows={},add=(d,k,a,t)=>{(rows[d]=rows[d]||{d,in:0,out:0,t:[]})[k]+=a;rows[d].t.push(t)};
- S.sh.filter(it=>it.g===g).forEach(it=>shRun(it).forEach(x=>{if(x.pu)add(x.d,'in',x.pu*x.lr,`${it.name} ${fq(x.pu)} ${cnU(it)} × ${fq(x.lr)}`)}));
+ S.sh.filter(it=>it.g===g).forEach(it=>shRun(it).forEach(x=>{if(isLeak(it)){if(x.us)add(x.d,'out',x.us*x.lr,`Leak wapas ${fq(x.us)} kg × ${fq(x.lr)}`);return}if(x.pu)add(x.d,'in',x.pu*x.lr,`${it.name} ${fq(x.pu)} ${cnU(it)} × ${fq(x.lr)}`)}));
  if(K.x){const X=ubase(K.x);for(const d of keys()){if(d<Y0)continue;const D=norm(S.days[d]);for(const k of KINDS)live(D,k).forEach(e=>{if(ubase(e.n||'')===X)add(d,'out',n(e.a),`${SECS[k][0]}: ${e.n}${e.nt?' ('+e.nt+')':''}`)})}}
  if(K.r)S.cb.filter(x=>x.k==='p'&&!x.del&&x.ref===K.r&&x.day>=Y0).forEach(x=>add(x.day,'out',n(x.a),`Cash in hand se${x.nt?': '+x.nt:''}`));
  let b=K.ob;const R=Object.values(rows).sort((a,c)=>a.d<c.d?-1:1).map(r=>{b+=r.in-r.out;return Object.assign(r,{b})});

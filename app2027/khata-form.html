@@ -56,7 +56,7 @@ const FD=window.FORM_DATA||null;
 const items=(FD?FD.items:S&&S.items?S.items:[]).map((it,i)=>[it,i]).filter(x=>!x[0].off&&!x[0].cn).sort((a,b)=>((a[0].ord??1e6)-(b[0].ord??1e6))||a[1]-b[1]).map(x=>x[0]);
 // Shopper aur bag 2027 (owner): one place only, same four columns as the app's card, sent from S.sh (table sh_items).
 const shItems=(FD?FD.sh||[]:S&&S.sh||[]).filter(x=>!x.off).sort((a,b)=>'pso'.indexOf(a.g)-'pso'.indexOf(b.g)||(a.ord??1e6)-(b.ord??1e6));
-const shHead=it=>it.g==='o'?['LASSI GLASS (PIECE)','لسی گلاس (عدد)']:[(it.g==='s'?'SADA':'PRINTED')+' — '+(/BAG/.test(it.name)?'SHOPPING BAG':/COW/.test(it.name)?'COW DOODH SHOPPER':/BHAINS/.test(it.name)?'BHAINS DOODH SHOPPER':'DOODH SHOPPER (SAB SIZE)')+' (KG)',
+const shHead=it=>/_leak$/.test(it.id)?['LEAK MAAL (KG): PURCHASE = AAJ LEAK NIKLA, ISTEMAL = WAPAS KIYA','لیک مال (کلو)']:it.g==='o'?['LASSI GLASS (PIECE)','لسی گلاس (عدد)']:[(it.g==='s'?'SADA':'PRINTED')+' — '+(/BAG/.test(it.name)?'SHOPPING BAG':/COW/.test(it.name)?'COW DOODH SHOPPER':/BHAINS/.test(it.name)?'BHAINS DOODH SHOPPER':'DOODH SHOPPER (SAB SIZE)')+' (KG)',
  (it.g==='s'?'سادہ':'پرنٹڈ')+' — '+(/BAG/.test(it.name)?'شاپنگ بیگ':/COW/.test(it.name)?'گائے کے دودھ کا شاپر':/BHAINS/.test(it.name)?'بھینس کے دودھ کا شاپر':'دودھ کا شاپر (سب سائز)')+' (کلو)'];
 const shNm=it=>it.g==='o'?it.name.replace(/ LASSI GLASS$/,''):it.name.replace(/^(PRINTED|SADA) (MILK SHOPPER|SHOPPING BAG) /,'').replace(/^SADA MILK SHOPPER$/,'SAB SIZE');
 function shopPage(){let h=null,no=0;

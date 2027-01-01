@@ -1064,3 +1064,5 @@ insert into public.sh_items (id, name, g, un, ord, lo, u) values
  ('n27_o_lgp','PRINTED LASSI GLASS','o','piece',16,100,1),
  ('n27_o_lgs','SADA LASSI GLASS','o','piece',17,100,1)
 on conflict (id) do nothing;
+-- Leak printed shoppers, kept apart to give back to the maker (owner, 01/01/2027).
+insert into public.sh_items (id, name, g, un, ord, u) values ('n27_p_leak','PRINTED SHOPPER LEAK','p','kg',10.5,1) on conflict (id) do nothing;
