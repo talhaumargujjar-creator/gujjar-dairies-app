@@ -994,3 +994,24 @@ end $$;
 -- Delivery routes (owner, 30/12/2026): settings key 'routes' = {v:[{to}]}, the last serial of each route. The rider's phone may
 -- read this one settings row; everything else in settings stays owner only, and only the owner writes it.
 create policy settings_routes_dlv_select on public.settings for select to authenticated using (key = 'routes' and public.is_dlv());
+
+-- Last day a staff or delivery login may write (owner, 01/01/2027: they stay on 2026 until the owner gives access).
+-- members.upto null = no limit; the owner is never limited. An error, not a silent skip, so a phone keeps the row in its queue.
+alter table public.members add column upto date default '2026-12-31';
+update public.members set upto = null where role = 'owner';
+create or replace function public.day_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare l date;
+begin
+  if auth.uid() is null then return new; end if;
+  select upto into l from public.members where user_id = auth.uid() and role <> 'owner';
+  if l is not null and new.day > l then
+    raise exception 'DAY_LIMIT: this login may write only up to %', l using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.day_limit() from public, anon, authenticated;
+do $$ declare t text; begin
+  foreach t in array array['day_stock','entries','cash','production','deliveries','attendance','loc_stock'] loop
+    execute format('create trigger a_day_limit before insert or update on public.%I for each row execute function public.day_limit()', t);
+  end loop; end $$;

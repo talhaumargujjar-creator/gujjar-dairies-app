@@ -334,6 +334,9 @@ function dateFix(){document.querySelectorAll('input[type=date]:not(.dd)').forEac
 new MutationObserver(dateFix).observe(document.documentElement,{childList:true,subtree:true});
 let date=tz(),tab='stock',q='',flt='all';
 const role=()=>S.me?S.me.role:'owner', own=()=>role()==='owner';
+// Last day this login may write (members.upto; owner, 01/01/2027: staff and rider stay on 2026 until the owner gives access). '' = no limit.
+// The server refuses later days too (trigger day_limit). Later rows already on the phone wait in S.q and go up once access is given.
+const lim=()=>S.me&&!own()&&S.me.upto||'',capD=d=>lim()&&d>lim()?lim():d;
 // Days saved before the cashbook sections existed get the missing (empty) lists.
 const norm=D=>{KINDS.forEach(k=>{if(!D[k])D[k]=[]});return D};
 const EMPTY=norm({st:{},cash:null,cu:0});
@@ -465,8 +468,8 @@ function navV(){return `<nav class="tabs">${tabs().filter(t=>t[3]).map(([k,l])=>
 function go(t){tab=t;render();scrollTo(0,0);if(t==='acct')loadMembers()}
 function statsV(){if(tab==='doodh')return mstatsV();if(tab==='bank')return cbStatsV();if(tab==='dlv')return dstatsV();const t=tot(date);return `<div class="stat"><span>Sale</span><b>${f(t.sale+t.dsale)}</b></div><div class="stat"><span>Munafa</span><b class="y${t.pl<0?' neg':''}">${f(t.pl)}</b></div><div class="stat"><span>Galla farq</span><b class="${t.diff!=null&&Math.round(t.diff)<0?'neg':''}">${t.diff==null?'—':f(t.diff)}</b></div>`}
 function hdr(){return `<header class="hdr"><div class="top"><div class="brand"><img src="/img/logo.png" alt="Gujjar Dairies"><small><b>Assalam o Alaikum</b><br>${ROLE[role()]} · Hisaab</small></div><button class="pill" id="sy" onclick="go('acct')"></button></div>
- <div class="dbar"><button onclick="shift(-1)" aria-label="Pichla din">‹</button><div class="dmid"><input type="date" id="dt" value="${date}" onchange="setDate(this.value)" aria-label="Tareekh"><small>${dayName(date)}${date===tz()?' · Aaj':''}</small></div><button onclick="shift(1)" aria-label="Agla din">›</button></div>
- ${own()||tab==='doodh'||tab==='dlv'?`<div class="stats" id="stats">${statsV()}</div>`:''}</header>`}
+ <div class="dbar"><button onclick="shift(-1)" aria-label="Pichla din">‹</button><div class="dmid"><input type="date" id="dt" value="${date}" ${lim()?`max="${lim()}" `:''}onchange="setDate(this.value)" aria-label="Tareekh"><small>${dayName(date)}${date===tz()?' · Aaj':''}</small></div><button ${lim()&&date>=lim()?'disabled style="opacity:.3" ':''}onclick="shift(1)" aria-label="Agla din">›</button></div>
+ ${own()||tab==='doodh'||tab==='dlv'?`<div class="stats" id="stats">${statsV()}</div>`:''}</header>${lim()&&tz()>lim()?`<div class="msg err" style="margin:12px 16px 0"><b>Ye app ${pk(lim())} tak ki hai.</b> Is ke baad ki entry yahan nahi hogi: register par likhein, aur us ka hisaab ${pk(lim())} mein hargiz na dalein. Abhi aap ${pk(date)} dekh rahe hain.</div>`:''}`}
 function head(){const e=$('#stats');if(e)e.innerHTML=statsV();status()}
 function shift(k){date=addDay(date,k);render()}
 function setDate(v){date=v||tz();render()}
@@ -483,6 +486,7 @@ function render(){const a=$('#app');
  if(!S.me||!S.me.email){a.innerHTML=loginV();return}
  if(S.me.role==='pending'){a.innerHTML=pendingV();return}
  if(!tabs().some(t=>t[0]===tab))tab=tabs()[0][0];
+ date=capD(date);
  a.innerHTML=hdr()+`<main>${({stock,hisaab,doodh,dlv,bank:cashV,cost,report,items,acct,kc,prd,emp,shp})[tab]()}</main>`+navV();shortLists();status()}
 
 // Stock
@@ -1256,7 +1260,7 @@ async function kcRead(){if(!KC.imgs.length){alert('Pehle khaate ki tasveer lein.
   KC.res=j;KC.msg='';if(j.date&&j.date!==date){KC.stage='date';return}kcApply()}
  catch(e){KC.err=true;KC.msg='Internet ka masla. Dobara koshish karein.'}
  finally{KC.busy=false;render()}}
-function kcDate(d){date=d;KC.stage='';kcApply();render()}
+function kcDate(d){if(capD(d)!==d){alert(`Ye app ${pk(lim())} tak ki hai. Is khaate ki tareekh ${pk(d)} hai.`);return}date=d;KC.stage='';kcApply();render()}
 const stSet=(id,k,v)=>{const D=dd(date),s=D.st[id]=D.st[id]||{pu:'',us:'',cl:'',u:0};s[k]=v==null||v===''?'':String(v);s.u=now();mark('st:'+date+'|'+id)};
 const entId=(k,i)=>'cp'+date.replace(/-/g,'')+k+i;
 function entSet(k,i,name,a){const L=dd(date)[k],id=entId(k,i),e=L.find(x=>x.id===id),o={id,n:name,a:n(a),del:false,u:now()};if(e)Object.assign(e,o);else L.push(o);mark('en:'+date+'|'+k+'|'+id)}
@@ -1382,7 +1386,7 @@ const atNow=nm=>{const x=new Date();atPut(nm,{t:String(x.getHours()).padStart(2,
 function hazriV(){const N=emNames();if(!N.length)return '';const A=N.map(nm=>[nm,atOf(date,nm)]),came=A.filter(([,x])=>x&&x.t).length,off=A.filter(([,x])=>x&&x.c).length;
  return `<div class="card"><details${OPEN.hz?' open':''} ontoggle="OPEN.hz=this.open"><summary>Hazri (kaam par aane ka time) · ${came} aaye${off?` · ${off} chhutti`:''}${N.length-came-off?` · ${N.length-came-off} baqi`:''}</summary>
  ${A.map(([nm,x])=>`<div class="row" style="gap:6px;flex-wrap:wrap"><b style="flex:1;min-width:110px">${esc(nm)}</b>${x&&x.c?`<span class="tag" style="background:#fde8ea;color:#c71c2b">Chhutti</span><button class="btn ghost" style="padding:8px 12px" data-n="${esc(nm)}" onclick="atPut(this.dataset.n,{})">Hatayein</button>`
-  :`<input type="time" style="width:130px" value="${x?x.t:''}" aria-label="${esc(nm)} kis time aaya" data-n="${esc(nm)}" onchange="atPut(this.dataset.n,{t:this.value})">${x&&x.t?'':`<button class="btn" style="padding:8px 12px" data-n="${esc(nm)}" onclick="atNow(this.dataset.n)">Abhi aaya</button>`}<button class="btn ghost" style="padding:8px 12px" data-n="${esc(nm)}" onclick="atPut(this.dataset.n,{c:true})">Chhutti</button>`}${khLine(nm)}</div>`).join('')}
+  :`<input type="time" style="width:130px" value="${x?x.t:''}" aria-label="${esc(nm)} kis time aaya" data-n="${esc(nm)}" onchange="atPut(this.dataset.n,{t:this.value})">${(x&&x.t)||(lim()&&date!==tz())?'':`<button class="btn" style="padding:8px 12px" data-n="${esc(nm)}" onclick="atNow(this.dataset.n)">Abhi aaya</button>`}<button class="btn ghost" style="padding:8px 12px" data-n="${esc(nm)}" onclick="atPut(this.dataset.n,{c:true})">Chhutti</button>`}${khLine(nm)}</div>`).join('')}
  ${(()=>{const T=N.map(nm=>khOf(nm,date)).filter(r=>r&&!r.nod&&!r.chh);return T.length?`<div class="row" style="margin-top:6px"><b>Aaj ki kharchi (${T.length} log)</b><b>${f(T.reduce((a,r)=>a+r.give,0))}</b></div>${T.some(r=>r.cut)?`<div class="row"><span>Late ki katoti</span><span class="neg">${f(T.reduce((a,r)=>a+r.cut,0))}</span></div>`:''}`:''})()}
  <p class="hint" style="margin-top:8px">Employee aaye to "Abhi aaya" dabayein, time khud likh jayega. Der se likh rahe hain to time khud badal dein. Kharchi duty time ke hisaab se khud banti hai (10 min tak late kuch nahi, phir 20, 40, 80, 31-44 min par 100, aur 45 min ya zyada par poori kat).</p>${own()?duV(N):''}</details></div>`}
 // ---- Kharchi (owner): each employee's daily kharchi (default 160) and duty time, set from a day onward (S.du[NAME][day] = {t, k, u},
@@ -2274,7 +2278,7 @@ function recoverV(){return gate(`<form class="card" onsubmit="event.preventDefau
  <button class="btn full">Password save karein</button><div id="amsg" class="msg" hidden></div></form>`)}
 function pendingV(){return gate(`<div class="card"><h3>Manzoori ka intezar</h3><p>Aap ka account <b>${esc(S.me.email)}</b> ban gaya hai. Owner apni app mein <b>Account → Staff</b> mein aap ke saamne "Staff banayein" dabaye, phir yahan neeche wala button dabayein.</p>
  <button class="btn full" onclick="sync().then(render)">Dobara check karein</button><button class="btn danger full" style="margin-top:10px" onclick="logout()">Logout</button></div>`)}
-function trErr(m){return /invalid login/i.test(m)?'Email ya password ghalat hai.':/already registered|already exists/i.test(m)?'Ye email pehle se bana hua hai. Login karein.':/not confirmed/i.test(m)?'Pehle email par aaya link khol kar account pakka karein.':/should be different|same password/i.test(m)?'Naya password purane se alag rakhein.':/rate limit|security purposes|too many/i.test(m)?'Bohat koshishen ho gayin. Thori der baad dobara karein.':/invalid.*email|email.*invalid/i.test(m)?'Email sahi likhein.':/password/i.test(m)?'Password kam az kam 6 harf ka rakhein.':/fetch|network/i.test(m)?'Internet ka masla hai. Dobara koshish karein.':'Masla: '+m}
+function trErr(m){return /DAY_LIMIT/.test(m)?'Is tareekh ki entry ki ijazat abhi nahi. App band kar ke dobara kholein.':/invalid login/i.test(m)?'Email ya password ghalat hai.':/already registered|already exists/i.test(m)?'Ye email pehle se bana hua hai. Login karein.':/not confirmed/i.test(m)?'Pehle email par aaya link khol kar account pakka karein.':/should be different|same password/i.test(m)?'Naya password purane se alag rakhein.':/rate limit|security purposes|too many/i.test(m)?'Bohat koshishen ho gayin. Thori der baad dobara karein.':/invalid.*email|email.*invalid/i.test(m)?'Email sahi likhein.':/password/i.test(m)?'Password kam az kam 6 harf ka rakhein.':/fetch|network/i.test(m)?'Internet ka masla hai. Dobara koshish karein.':'Masla: '+m}
 async function submitAuth(){const up=mode==='up',fg=mode==='forgot',b=$('#go');sbInit();lastEmail=$('#em').value.trim();
  if(!sb||!navigator.onLine){setMsg('Login ke liye internet chahiye.','err');return}
  if(!lastEmail){setMsg('Email likhein.','err');return}
@@ -2369,7 +2373,7 @@ function toRow(t,r){
  if(t==='en'){const e=(D[a]||[]).find(x=>x.id===b);return e?['entries',{id:e.id,day:d,kind:a,name:e.n,amount:n(e.a),note:e.nt||null,deleted:!!e.del,u:e.u}]:null}
  if(t==='ca')return['cash',{day:d,amount:D.cash,u:D.cu||0}];return null}
 async function push(){const snap={...S.q},R=Object.fromEntries(Object.keys(PK).map(t=>[t,[]]));
- for(const k in snap){const i=k.indexOf(':'),t=k.slice(0,i);if(!canPush(t))continue;const row=toRow(t,k.slice(i+1));if(row){if(row[1].u!=null)row[1].u=Math.ceil(row[1].u);R[row[0]].push(row[1])}}
+ for(const k in snap){const i=k.indexOf(':'),t=k.slice(0,i);if(!canPush(t))continue;const row=toRow(t,k.slice(i+1));if(row&&lim()&&row[1].day>lim()){delete snap[k];continue}if(row){if(row[1].u!=null)row[1].u=Math.ceil(row[1].u);R[row[0]].push(row[1])}}
  for(const [tb,rows] of Object.entries(R))for(let i=0;i<rows.length;i+=500){const {error}=await sb.from(tb).upsert(rows.slice(i,i+500),{onConflict:PK[tb]});if(error)throw error}
  for(const k in snap)if(S.q[k]===snap[k])delete S.q[k];save()}
 function merge(tb,r){
@@ -2452,8 +2456,8 @@ async function doSync(){sbInit();if(!sb||!navigator.onLine){status();return}
  const {data:{session},error:se}=await sb.auth.getSession();who=session?session.user.email:null;
  if(!session){if(!se&&S.me){S.me=null;save();render()}status();return}
  busy=true;status();let redraw=false;
- try{const {data:m,error}=await sb.from('members').select('role').eq('user_id',session.user.id).maybeSingle();if(error)throw error;
-  const r=m?m.role:'pending';if(!S.me||S.me.role!==r||S.me.email!==who)redraw=true;S.me={email:who,role:r};save();
+ try{const {data:m,error}=await sb.from('members').select('role,upto').eq('user_id',session.user.id).maybeSingle();if(error)throw error;
+  const r=m?m.role:'pending';if(!S.me||S.me.role!==r||S.me.email!==who||(S.me.upto||'')!==(m&&m.upto||''))redraw=true;S.me={email:who,role:r,upto:m&&m.upto||''};save();
   // Shop staff do not see home delivery: drop any copy this phone kept from before.
   if(r==='staff'&&(S.dl.cs.length||Object.keys(S.dl.d).length||S.dl.py.length)){S.dl.cs=[];S.dl.d={};S.dl.py=[];delete S.cur.customers;delete S.cur.deliveries;
    for(const k in S.q)if(/^(dv|dc|dp|bp|rt):/.test(k))delete S.q[k];S.dl.rt={v:[],u:0};redraw=true;save()}
@@ -2473,7 +2477,7 @@ async function doSync(){sbInit();if(!sb||!navigator.onLine){status();return}
  finally{busy=false}
  const a=document.activeElement;if(redraw&&!(a&&a.tagName==='INPUT'))render();else status()}
 async function loadMembers(){if(!sb||!who||!own()||!navigator.onLine)return;
- const {data,error}=await sb.from('members').select('user_id,email,role,created_at').order('created_at');if(!error){MEM=data;if(tab==='acct')render()}}
+ const {data,error}=await sb.from('members').select('user_id,email,role,upto,created_at').order('created_at');if(!error){MEM=data;if(tab==='acct')render()}}
 async function setRole(id,r){const {error}=await sb.from('members').update({role:r}).eq('user_id',id);if(error)alert(trErr(error.message));loadMembers()}
 
 // Account
@@ -2499,7 +2503,7 @@ function acct(){const c=Object.keys(S.q).length,r=role();
  <p class="hint" style="margin-top:8px">Key kisi ko na bhejein, chat mein bhi nahi. Free plan mein Google tasveerein apni service behtar karne ke liye istemal kar sakta hai.</p></details></div>`;
  if(own()&&MEM){const o=MEM.filter(x=>x.role!=='owner');
   const rb=(x,r,l,c)=>x.role===r?'':`<button class="btn${c?' '+c:''}" ${sbtn} onclick="setRole('${x.user_id}','${r}')">${l}</button>`;
-  h+=`<div class="card"><h3>Staff</h3>${o.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="min-width:0;word-break:break-all">${esc(x.email||'')}<br><span class="hint">${ROLE[x.role]||x.role}</span></span><span class="btns">${rb(x,'staff','Staff (dukaan)')}${rb(x,'delivery','Delivery wala')}${x.role!=='pending'?rb(x,'pending','Rok dein','ghost'):''}</span></div>`).join('')||'<p class="hint" style="margin-top:8px">Abhi koi staff nahi. Staff apne phone par is app mein "Naya account" banaye, phir yahan nazar aayega.</p>'}
+  h+=`<div class="card"><h3>Staff</h3>${o.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="min-width:0;word-break:break-all">${esc(x.email||'')}<br><span class="hint">${ROLE[x.role]||x.role}${x.role!=='pending'&&x.upto?' · sirf '+pk(x.upto)+' tak':''}</span></span><span class="btns">${rb(x,'staff','Staff (dukaan)')}${rb(x,'delivery','Delivery wala')}${x.role!=='pending'?rb(x,'pending','Rok dein','ghost'):''}</span></div>`).join('')||'<p class="hint" style="margin-top:8px">Abhi koi staff nahi. Staff apne phone par is app mein "Naya account" banaye, phir yahan nazar aayega.</p>'}
   <p class="hint" style="margin-top:8px">Delivery wala sirf Delivery ka page dekhta hai: customers ke naam aur roz ka maal. Raqam, rate aur hisaab usay nazar nahi aate.</p></div>`}
  h+=`<form class="card" onsubmit="event.preventDefault();setPw('np')"><details><summary>Password badlein</summary><div class="fld" style="margin-top:12px"><label for="np">Naya password (kam az kam 6 harf)</label><input type="password" id="np" autocomplete="new-password" minlength="6"></div><button class="btn full">Password save karein</button><div id="amsg" class="msg" hidden></div></details></form>`;
  if(own())h+=`<div class="card"><details><summary>Backup</summary><p class="hint" style="margin:12px 0">Backup file apne WhatsApp ya Google Drive mein bhi save kar lein.</p><button class="btn ghost full" onclick="exp()">Backup file download karein</button>
