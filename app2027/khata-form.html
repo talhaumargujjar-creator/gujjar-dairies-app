@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dukaan ka Register</title>
+<style>
+/* Printable 3-page daily shop register, in the same order as the app's Stock and Hisaab tabs, so the person
+   entering it in the app can copy line by line. Printed numbers, one box per number, page code, corner marks. */
+:root{--ink:#111;--line:#333;--soft:#eef1f7;--blue:#2e4791;--red:#c71c2b}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9ecf2;color:var(--ink);font:12px/1.25 Arial,Helvetica,sans-serif}
+.bar{position:sticky;top:0;background:var(--blue);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar button{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:10px;padding:10px 18px;background:#fff;color:var(--blue);cursor:pointer}
+.bar p{margin:0;font-size:14px;flex:1;min-width:200px}
+.page{width:210mm;height:297mm;margin:12px auto;background:#fff;padding:12mm 11mm 10mm;position:relative;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.mk{position:absolute;width:8mm;height:8mm;background:#000}
+.mk.tl{top:4mm;left:4mm}.mk.tr{top:4mm;right:4mm}.mk.bl{bottom:4mm;left:4mm}.mk.br{bottom:4mm;right:4mm}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:2px solid #000;padding-bottom:5px;margin-bottom:5px}
+.hd h1{margin:0;font-size:17px;letter-spacing:.5px}
+.hd .code{font-size:22px;font-weight:900;border:3px solid #000;padding:2px 8px;white-space:nowrap}
+.dt{display:flex;align-items:center;gap:3px;font-weight:700;font-size:13px;margin-top:4px}
+.dt i{display:inline-block;width:7mm;height:8mm;border:1.5px solid #000;font-style:normal;text-align:center;line-height:8mm;font-size:11px;color:#bbb}
+.rule{font-size:10.5px;background:var(--soft);border:1px solid #bbb;padding:4px 6px;margin:4px 0 6px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:10.5px;background:#ddd;border:1.5px solid var(--line);padding:3px 2px}
+td{border:1.5px solid var(--line);height:8.2mm;padding:0 3px;font-size:11.5px}
+td.no{width:9mm;text-align:center;font-weight:900;font-size:13px}
+td.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.auto{font-size:8.5px;color:#666;text-align:center;line-height:1.1}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+.sec h2{margin:4px 0 0;font-size:11px;background:#000;color:#fff;padding:3px 5px;display:flex;justify-content:space-between}
+.sec th{font-size:9px;padding:2px}
+.sec td{height:5.6mm;font-size:9px}
+.sh td{height:8.5mm}.sh td.gh{height:4.5mm}
+.sec td.am{width:22mm}
+.box{border:2px solid #000;padding:5px 7px;margin-top:6px}
+.box .r{display:flex;justify-content:space-between;align-items:center;height:10mm;border-bottom:1px solid #999;font-weight:700;font-size:13px}
+.box .r:last-child{border-bottom:0}
+.box .r span:last-child{width:45mm;height:8mm;border:1.5px solid #000}
+.ft{position:absolute;bottom:6mm;left:14mm;right:14mm;font-size:9.5px;color:#555;display:flex;justify-content:space-between}
+@media print{html,body{background:#fff;margin:0;padding:0}.bar{display:none}#out{margin:0}.page{margin:0;box-shadow:none;height:296mm;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}.page:last-child{page-break-after:auto;break-after:auto}@page{size:A4 portrait;margin:0}}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="print()">🖨 Chhapein / PDF save karein</button><p>Ye dukaan ke register ke roz ke 3 page hain. Inhein chhapwa kar register bana lein. Dukaan wala bhai roz isi mein likhe, phir app mein isi tarteeb se entry karein.</p></div>
+<div id="out"></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Data comes from the app's own copy on this phone (IndexedDB, see index.html); a copy made for printing can pass window.FORM_DATA instead.
+const readS=()=>new Promise(ok=>{let b=null;try{b=JSON.parse(localStorage.getItem('gd_hisaab_27'))}catch(e){}
+ const r=indexedDB.open('gd27',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>ok(b);
+ r.onsuccess=()=>{const q=r.result.transaction('kv').objectStore('kv').get('gd_hisaab_27');q.onerror=()=>ok(b);q.onsuccess=()=>{let a=null;try{a=JSON.parse(q.result||'null')}catch(e){}ok(a&&b?((b.sv||0)>(a.sv||0)?b:a):a||b)}}});
+readS().then(S=>{
+const FD=window.FORM_DATA||null;
+const items=(FD?FD.items:S&&S.items?S.items:[]).map((it,i)=>[it,i]).filter(x=>!x[0].off&&!x[0].cn).sort((a,b)=>((a[0].ord??1e6)-(b[0].ord??1e6))||a[1]-b[1]).map(x=>x[0]);
+// Shopper aur bag 2027 (owner): one place only, same four columns as the app's card, sent from S.sh (table sh_items).
+const shItems=(FD?FD.sh||[]:S&&S.sh||[]).filter(x=>!x.off).sort((a,b)=>'pso'.indexOf(a.g)-'pso'.indexOf(b.g)||(a.ord??1e6)-(b.ord??1e6));
+const shHead=it=>it.g==='o'?['LASSI GLASS (PIECE)','لسی گلاس (عدد)']:[(it.g==='s'?'SADA':'PRINTED')+' — '+(/BAG/.test(it.name)?'SHOPPING BAG':/COW/.test(it.name)?'COW DOODH SHOPPER':/BHAINS/.test(it.name)?'BHAINS DOODH SHOPPER':'DOODH SHOPPER (SAB SIZE)')+' (KG)',
+ (it.g==='s'?'سادہ':'پرنٹڈ')+' — '+(/BAG/.test(it.name)?'شاپنگ بیگ':/COW/.test(it.name)?'گائے کے دودھ کا شاپر':/BHAINS/.test(it.name)?'بھینس کے دودھ کا شاپر':'دودھ کا شاپر (سب سائز)')+' (کلو)'];
+const shNm=it=>it.g==='o'?it.name.replace(/ LASSI GLASS$/,''):it.name.replace(/^(PRINTED|SADA) (MILK SHOPPER|SHOPPING BAG) /,'').replace(/^SADA MILK SHOPPER$/,'SAB SIZE');
+function shopPage(){let h=null,no=0;
+ return `<div class="page">${head('P4','PAGE 4 / 4 — SHOPPER, BAG, LASSI GLASS')}<div class="rule"><b>Qaide:</b> <b>Shopper aur bag KG mein</b> (taraazu par tol kar, jaise 2.5), <b>lassi glass ginti mein</b>. <b>Purchase</b> = aaj jitna maal aaya. <b>Istemal (nikala)</b> = stock se counter par jitna nikala, har dafa likhein (2+1.5+3). <b>Counter closing</b> = shaam ko counter par jitna bacha. Asal istemal aur bacha hua stock app khud nikalti hai.</div>
+ <table class="sh"><tr><th style="width:9mm">#</th><th style="width:42mm">SIZE</th><th style="width:26mm">OPENING</th><th style="width:28mm">PURCHASE</th><th>ISTEMAL (NIKALA)</th><th style="width:30mm">COUNTER<br>CLOSING</th></tr>
+ ${shItems.map(it=>{const [x,ur]=shHead(it),r=x!==h?`<tr><td colspan="6" class="gh" style="background:#e8e8e8;font-weight:900;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:2px 6px;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${x}</span><span dir="rtl" lang="ur" style="font-size:12px;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',Tahoma,sans-serif">${ur}</span></div></td></tr>`:'';h=x;
+  return r+`<tr><td class="no">${++no}</td><td class="nm">${esc(shNm(it))}</td><td></td><td></td><td></td><td></td></tr>`}).join('')}</table>
+ <div class="ft"><span>P4 · Gujjar Dairies 2027</span><span>Ye page app ke Stock → Shopper mein likhein</span></div></div>`}
+// Items whose purchase the app adds by itself (a Doodh party linked to the item, e.g. Johar → FULL FAT MILK).
+// Items sold by token: the app works their closing out (and, for z items, the purchase too).
+const tkD=!FD&&S&&S.tk?S.tk[Object.keys(S.tk).sort().pop()]||{}:{},tokIt=new Set(Object.keys(tkD).filter(i=>!tkD[i].h));
+const autoIn=new Set(FD?FD.autoIn||[]:S&&S.mk&&S.mk.ps?S.mk.ps.filter(p=>p.si&&!p.off).map(p=>p.si):[]);
+// Fixed lines exactly as on the paper khata (the 21-10 cashbook page), in its order, so the register reads like the
+// khata every day; one-off names of a single day are written on the blank lines. Same lists as the app's SECS.
+// Home delivery is not written here: it is in the Delivery register and the app takes it from the stock by itself.
+const KH={ex:['TALHA BHAI BC','SHOPPER WALA','BARF','SURF','LABOUR KHARCHI','LABOUR CHAI','SAFAI','LASSI COMMISSION','BADAM','LASSI GLASS','STRAW','ROTI','CHEENI','RUBBER','GAS CYLINDER','DOODH BOTTLE','RIKSHA KIRAYA','PAKOLA BOTTLE','TALHA BHAI KHARCHA','BIKE PETROL','AHMED PETROL','FAIZAN PETROL','QARI SAHAB DOODH','KHARAB / LEAK DOODH','LABOUR DOODH','SADA SHOPPER WALA','ASF'],
+ sl:S&&S.me&&S.me.role==='staff'?S.emn||[]:S?(S.em||[]).filter(e=>!e.off).map(e=>e.name):[],cr:['SUZUKI KAAM','DRIVER SALARY','TALHA BHAI GHAR KHARCHA','TALHA BHAI PARCEL'],
+ ud:['MUNAWWAR ALI','JHANZAIB COW','DILPASAND','RAHEEL','IMRAN','MOMIN','SAAD UMER','HAJI HOTEL'],
+ bl:['SUZUKI PETROL','WU GHAR KHARCHA','WU GHAR DOODH NASHTA','TALHA CASH SHOP','ROZ RAQAM','TALHA ACCOUNT'],
+ sp:["BRADY'S BILL",'DAWN BILL','EGG BILL','NEW EGG BILL','CUP CAKE','BAKERY BILL','PLAIN CAKE','BISCUIT WALA','CH. TAHIR BUTTER','RAZZAQ PAPAY','GOAT MILK','JAZIB GHEE','SUNSHINE'],
+ rc:['HAJI HOTEL']};
+// The kharcha lines follow the owner's list in the app (Hisaab → Kharcha → "Kharche ki list badlein") once there is one.
+const XL=(S&&S.xn||[]).filter(x=>!x.off&&x.ln!==false&&(x.kd||'ex')==='ex').sort((a,b)=>(a.ord??1e6)-(b.ord??1e6)).map(x=>x.name);if(!FD&&XL.length)KH.ex=XL;
+// Codes K1..K7 are printed so it is clear which part of the app's Hisaab tab it is; the number is blank lines.
+const SECS=[['K1','KHARCHA (1)',KH.ex,12],['K2','SALARY (1)',KH.sl,3],['K3','GHAR AUR GARI (2)',KH.cr,3],
+ ['K4','UDHAAR DIYA (3)',KH.ud,5],['K5','BILL KI RAQAM / OWNER (4)',KH.bl,3],['K6','SUPPLIER (5)',KH.sp,4],['K7','CASH WASOOL',KH.rc,6]];
+// Three columns on page 3 so everything fits one A4 sheet; a long kharcha list gets a column of its own.
+const COLS=[['K1'],['K2','K3','K4'],['K5','K6','K7']];
+const marks='<div class="mk tl"></div><div class="mk tr"></div><div class="mk bl"></div><div class="mk br"></div>';
+const dateBoxes='<div class="dt">TAREEKH: <i></i><i></i> / <i></i><i></i> / <i></i><i></i><i></i><i></i></div>';
+const head=(code,title)=>`${marks}<div class="hd"><div><h1>GUJJAR DAIRIES — DUKAAN KA REGISTER</h1><div style="font-size:12px;font-weight:700">${title}</div>${dateBoxes}</div><div class="code">${code}</div></div>`;
+const RULE='<div class="rule"><b>Qaide:</b> Sirf angrezi hindse 0-9 likhein, bare aur saaf. Khaali khana = kuch nahi hua. Sab bik gaya ho to <b>0</b> likhein. Ghalti ho to number <b>kaat kar</b> usi khane mein saaf dobara likhein, upar na likhein. Aadha kilo: 0.5. <b>Istemal</b> = jo bika nahi, dukaan mein kaam aaya (jaise doodh se dahi).</div>';
+function stockPage(code,title,list,start,extra){
+ return `<div class="page">${head(code,title)}${RULE}<table><tr><th style="width:9mm">#</th><th style="width:62mm">ITEM</th><th>OPENING</th><th>PURCHASE</th><th>ISTEMAL</th><th>CLOSING</th></tr>
+ ${list.map((it,i)=>`<tr><td class="no">${start+i}</td><td class="nm">${esc(it.name)}</td><td></td>${autoIn.has(it.id)?'<td class="auto">Doodh party ka<br>app khud jorti hai</td>':(tkD[it.id]||{}).z?'<td class="auto">Token se</td>':'<td></td>'}<td></td>${tokIt.has(it.id)?'<td class="auto">Token se<br>khud aati hai</td>':'<td></td>'}</tr>`).join('')}</table>${extra||''}
+ <div class="ft"><span>${code} · Gujjar Dairies</span><span>Opening = kal ki closing (app khud bhi check karegi)</span></div></div>`}
+function secTable([code,title,names,blank]){
+ return `<div class="sec"><h2><span>${title}</span><span>${code}</span></h2><table><tr><th>NAAM (Urdu bhi chalega)</th><th class="am" style="width:24mm">RAQAM</th></tr>
+ ${names.map(x=>`<tr><td class="nm">${esc(x)}</td><td class="am"></td></tr>`).join('')}${'<tr><td></td><td class="am"></td></tr>'.repeat(blank)}</table></div>`}
+function build(){
+ if(!items.length){document.getElementById('out').innerHTML='<div class="page"><h2>Pehle app mein login karein</h2><p>Form aap ki items list se banta hai. Isi phone par app khol kar login karein, phir ye page dobara kholein.</p></div>';return}
+ const per=27,p1=items.slice(0,per),p2=items.slice(per,per*2),NP=shItems.length?4:3;
+ const galla=`<div class="box"><div class="r"><span>GALLA OPENING (subah galle mein)</span><span></span></div><div class="r"><span>GALLE MEIN ASAL CASH (shaam ko gin kar)</span><span></span></div><div class="r"><span>LIKHNE WALE KA NAAM</span><span></span></div></div>`;
+ document.getElementById('out').innerHTML=stockPage('P1',`PAGE 1 / ${NP} — STOCK`,p1,1)+stockPage('P2',`PAGE 2 / ${NP} — STOCK`,p2,per+1,galla)+
+  `<div class="page">${head('P3',`PAGE 3 / ${NP} — KHARCHA AUR PAYMENTS`)}<div class="rule"><b>Qaide:</b> Har raqam ka apna khana. Do raqam hon to 900+900 likh sakte hain. Naya naam khaali line mein likhein. <b>Delivery ka hisaab yahan nahi</b>, Delivery register mein.</div>
+  <div class="cols">${COLS.map(c=>`<div>${SECS.filter(s=>c.includes(s[0])).map(secTable).join('')}</div>`).join('')}</div><div class="ft"><span>P3 · Gujjar Dairies</span><span>K1-K7 = app ke Hisaab ke hisse</span></div></div>`+(shItems.length?shopPage():'')}
+build();
+});
+</script>
+</body>
+</html>

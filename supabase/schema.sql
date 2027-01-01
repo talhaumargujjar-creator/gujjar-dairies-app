@@ -1015,3 +1015,52 @@ do $$ declare t text; begin
   foreach t in array array['day_stock','entries','cash','production','deliveries','attendance','loc_stock'] loop
     execute format('create trigger a_day_limit before insert or update on public.%I for each row execute function public.day_limit()', t);
   end loop; end $$;
+
+-- ---- 2027 app (folder app2027, owner 01/01/2027) ----
+-- Staff and the rider write days from 01/01/2027 only when the owner gives access (members.y27); members.upto keeps working for 2026 days.
+alter table public.members add column if not exists y27 boolean not null default false;
+create or replace function public.day_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare l date; y boolean;
+begin
+  if auth.uid() is null then return new; end if;
+  select upto, y27 into l, y from public.members where user_id = auth.uid() and role <> 'owner';
+  if y and new.day >= date '2027-01-01' then return new; end if;
+  if l is not null and new.day > l then
+    raise exception 'DAY_LIMIT: this login may write only up to %', l using errcode = '42501';
+  end if;
+  return new;
+end $$;
+-- Shopper, bag and lassi glass of 2027: started afresh. op = stock apart from the counter, co = on the counter, both on 01/01/2027.
+-- Day rows are loc_stock with loc 'n' {pu purchase, us taken out, cl counter closing}; rates are in costs and settings (owner only).
+create table if not exists public.sh_items (
+  id text primary key, name text not null, g text not null check (g in ('p','s','o')), un text not null default 'kg',
+  ord numeric, off boolean not null default false, lo numeric, op numeric, co numeric, u bigint not null default 0,
+  sa timestamptz not null default now(), by uuid);
+create index if not exists sh_items_sa_idx on public.sh_items (sa);
+alter table public.sh_items enable row level security;
+create policy sh_items_select on public.sh_items for select to authenticated using (public.is_member());
+create policy sh_items_insert on public.sh_items for insert to authenticated with check (public.is_owner());
+create policy sh_items_update on public.sh_items for update to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.sh_items from anon;
+grant select, insert, update on public.sh_items to authenticated;
+create trigger sh_items_lww before insert or update on public.sh_items for each row execute function public.lww();
+insert into public.sh_items (id, name, g, un, ord, lo, u) values
+ ('n27_p_b_pao','PRINTED MILK SHOPPER BHAINS PAO','p','kg',1,5,1),
+ ('n27_p_b_half','PRINTED MILK SHOPPER BHAINS HALF KG','p','kg',2,5,1),
+ ('n27_p_b_1','PRINTED MILK SHOPPER BHAINS 1 KG','p','kg',3,10,1),
+ ('n27_p_b_15','PRINTED MILK SHOPPER BHAINS 1.5 KG','p','kg',4,5,1),
+ ('n27_p_b_3','PRINTED MILK SHOPPER BHAINS 3 KG','p','kg',5,5,1),
+ ('n27_p_c_half','PRINTED MILK SHOPPER COW HALF KG','p','kg',6,5,1),
+ ('n27_p_c_1','PRINTED MILK SHOPPER COW 1 KG','p','kg',7,5,1),
+ ('n27_p_g_1014','PRINTED SHOPPING BAG 10/14','p','kg',8,10,1),
+ ('n27_p_g_1216','PRINTED SHOPPING BAG 12/16','p','kg',9,10,1),
+ ('n27_p_g_1418','PRINTED SHOPPING BAG 14/18','p','kg',10,10,1),
+ ('n27_s_milk','SADA MILK SHOPPER','s','kg',11,5,1),
+ ('n27_s_g_811','SADA SHOPPING BAG 8/11','s','kg',12,5,1),
+ ('n27_s_g_1014','SADA SHOPPING BAG 10/14','s','kg',13,5,1),
+ ('n27_s_g_1216','SADA SHOPPING BAG 12/16','s','kg',14,5,1),
+ ('n27_s_g_1418','SADA SHOPPING BAG 14/18','s','kg',15,5,1),
+ ('n27_o_lgp','PRINTED LASSI GLASS','o','piece',16,100,1),
+ ('n27_o_lgs','SADA LASSI GLASS','o','piece',17,100,1)
+on conflict (id) do nothing;

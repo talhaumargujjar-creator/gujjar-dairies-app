@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<title>Gujjar Dairies Hisaab</title>
+<title>Gujjar Dairies Hisaab 2026</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <style>
 /* Brand colours sampled from the Gujjar Dairies logo: blue #2E4791, red #C71C2B. */
@@ -332,7 +332,8 @@ function dateFix(){document.querySelectorAll('input[type=date]:not(.dd)').forEac
  const up=()=>{t.textContent=i.value?pk(i.value):'DD/MM/YYYY'};up();i.addEventListener('input',up);i.addEventListener('change',up);
  i.addEventListener('click',()=>{try{i.showPicker()}catch(e){}})})}
 new MutationObserver(dateFix).observe(document.documentElement,{childList:true,subtree:true});
-let date=tz(),tab='stock',q='',flt='all';
+// From 2027 the daily hisaab is in the separate 2027 app (folder app2027); this one opens on its last day.
+let date=tz()>'2026-12-31'?'2026-12-31':tz(),tab='stock',q='',flt='all';
 const role=()=>S.me?S.me.role:'owner', own=()=>role()==='owner';
 // Last day this login may write (members.upto; owner, 01/01/2027: staff and rider stay on 2026 until the owner gives access). '' = no limit.
 // The server refuses later days too (trigger day_limit). Later rows already on the phone wait in S.q and go up once access is given.
@@ -467,9 +468,9 @@ const ROLE={owner:'Owner',staff:'Staff',delivery:'Delivery',pending:'Manzoori ba
 function navV(){return `<nav class="tabs">${tabs().filter(t=>t[3]).map(([k,l])=>`<button data-k="${k}" aria-current="${tab==k||((tab==='items'||tab==='cost'||tab==='emp')&&k==='acct')||(tab==='shp'&&k==='stock')}" onclick="go('${k}')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg></i>${l}</button>`).join('')}</nav>`}
 function go(t){tab=t;render();scrollTo(0,0);if(t==='acct')loadMembers()}
 function statsV(){if(tab==='doodh')return mstatsV();if(tab==='bank')return cbStatsV();if(tab==='dlv')return dstatsV();const t=tot(date);return `<div class="stat"><span>Sale</span><b>${f(t.sale+t.dsale)}</b></div><div class="stat"><span>Munafa</span><b class="y${t.pl<0?' neg':''}">${f(t.pl)}</b></div><div class="stat"><span>Galla farq</span><b class="${t.diff!=null&&Math.round(t.diff)<0?'neg':''}">${t.diff==null?'—':f(t.diff)}</b></div>`}
-function hdr(){return `<header class="hdr"><div class="top"><div class="brand"><img src="/img/logo.png" alt="Gujjar Dairies"><small><b>Assalam o Alaikum</b><br>${ROLE[role()]} · Hisaab</small></div><button class="pill" id="sy" onclick="go('acct')"></button></div>
+function hdr(){return `<header class="hdr"><div class="top"><div class="brand"><img src="/img/logo.png" alt="Gujjar Dairies"><small><b>Assalam o Alaikum</b><br>${ROLE[role()]} · Hisaab 2026</small></div><button class="pill" id="sy" onclick="go('acct')"></button></div>
  <div class="dbar"><button onclick="shift(-1)" aria-label="Pichla din">‹</button><div class="dmid"><input type="date" id="dt" value="${date}" ${lim()?`max="${lim()}" `:''}onchange="setDate(this.value)" aria-label="Tareekh"><small>${dayName(date)}${date===tz()?' · Aaj':''}</small></div><button ${lim()&&date>=lim()?'disabled style="opacity:.3" ':''}onclick="shift(1)" aria-label="Agla din">›</button></div>
- ${own()||tab==='doodh'||tab==='dlv'?`<div class="stats" id="stats">${statsV()}</div>`:''}</header>${lim()&&tz()>lim()?`<div class="msg err" style="margin:12px 16px 0"><b>Ye app ${pk(lim())} tak ki hai.</b> Is ke baad ki entry yahan nahi hogi: register par likhein, aur us ka hisaab ${pk(lim())} mein hargiz na dalein. Abhi aap ${pk(date)} dekh rahe hain.</div>`:''}`}
+ ${own()||tab==='doodh'||tab==='dlv'?`<div class="stats" id="stats">${statsV()}</div>`:''}</header>${lim()&&tz()>lim()?`<div class="msg err" style="margin:12px 16px 0"><b>Ye app ${pk(lim())} tak ki hai.</b> Is ke baad ki entry yahan nahi hogi: register par likhein, aur us ka hisaab ${pk(lim())} mein hargiz na dalein. Abhi aap ${pk(date)} dekh rahe hain.</div>`:''}${!lim()&&date>'2026-12-31'?`<div class="msg err" style="margin:10px 14px 0">Ye 2026 wali app hai. 01/01/2027 se roz ka hisaab "Hisaab 2027" wali app mein likhein.</div>`:''}`}
 function head(){const e=$('#stats');if(e)e.innerHTML=statsV();status()}
 function shift(k){date=addDay(date,k);render()}
 function setDate(v){date=v||tz();render()}
