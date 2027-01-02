@@ -810,16 +810,23 @@ const udOps=()=>Object.keys(S.y7.ud||{}).filter(k=>y7has('ud',k));
 function ledger(d){const B={};udOps().forEach(k=>B[k]=y7v('ud',k));
  for(const x of keys()){if(x<Y0)continue;if(x>d)break;const D=norm(S.days[x]);live(D,'ud').forEach(r=>{const k=ubase(r.n);B[k]=(B[k]||0)+n(r.a)});live(D,'rc').forEach(r=>{const k=ubase(r.n);if(k===OWNR)return;B[k]=(B[k]||0)-n(r.a)})}
  return Object.entries(B).filter(([,v])=>Math.round(v)!==0).sort((a,b)=>b[1]-a[1])}
-// What the 2026 app shows as each name's baqaya on 31/12/2026, only as a hint beside the empty boxes.
+// What the 2026 app shows as each name's baqaya on 31/12/2026, only as a hint beside a name the owner has written.
 function ud26(){const B={};for(const x of keys()){if(x>YE)break;const D=norm(S.days[x]);live(D,'ud').forEach(r=>{const k=ubase(r.n);B[k]=(B[k]||0)+n(r.a)});live(D,'rc').forEach(r=>{const k=ubase(r.n);if(k!==OWNR)B[k]=(B[k]||0)-n(r.a)})}return B}
-const udXtra=[];
 function udSet(i,v){v=String(v).trim();y7set('ud',i.dataset.n,v===''?'':n(v));const t=$('#udot');if(t)t.textContent=f(udOps().reduce((a,k)=>a+y7v('ud',k),0))}
-function udNew(){const nm=ubase($('#udnn').value);if(!nm)return;if(!udXtra.includes(nm))udXtra.push(nm);OPEN.udo=true;const y=scrollY;render();scrollTo(0,y);const e=[...document.querySelectorAll('.udi')].find(x=>x.dataset.n===nm);if(e)e.focus()}
-function udOpV(){const B=ud26(),L=[...new Set([...Object.keys(B),...udOps(),...udXtra])].filter(Boolean).sort(),T=udOps().reduce((a,k)=>a+y7v('ud',k),0);
+// The list starts empty (owner, 02/01/2027): old names are not listed, the owner writes each customer with the opening.
+function udNew(){const nm=ubase($('#udnn').value),a=$('#udna').value.trim();if(!nm){alert('Customer ka naam likhein.');$('#udnn').focus();return}
+ if(nm===OWNR){alert('Ye naam customer ka nahi ho sakta.');return}
+ if(y7has('ud',nm)){alert(`"${nm}" pehle se list mein hai. Us ki raqam list mein hi badlein.`);return}
+ if(a===''){alert('Opening ki raqam likhein. Kuch na ho to 0 likhein.');$('#udna').focus();return}
+ y7set('ud',nm,n(a));OPEN.udo=true;const y=scrollY;render();scrollTo(0,y);$('#udnn').focus()}
+function udDel(nm){if(!confirm(`"${nm}" ki opening hatayein?`))return;y7set('ud',nm,'');const y=scrollY;render();scrollTo(0,y)}
+function udOpV(){const B=ud26(),L=udOps().sort(),T=udOps().reduce((a,k)=>a+y7v('ud',k),0);
  return `<div class="card"><details${OPEN.udo?' open':''} ontoggle="OPEN.udo=this.open"><summary><span>Udhaar ki opening (31/12/2026 tak ka baqaya)${udOps().length?'':' <span class="neg">· likhein</span>'}</span><b id="udot" style="margin-left:auto;padding-right:8px">${f(T)}</b></summary>
- <p class="hint" style="margin:8px 0">Har customer ka 31/12/2026 tak jitna baqaya hai wo likhein. Khaali = 0. 2027 ke bill isi se shuru honge.</p>
- ${L.map((k,i)=>`<div class="row" style="gap:8px"><label for="udi${i}" style="min-width:0">${esc(k)}${Math.round(B[k]||0)?`<br><small class="muted">2026 app mein ${f(B[k])}</small>`:''}</label><input type="number" inputmode="decimal" enterkeyhint="next" class="udi" style="width:130px" id="udi${i}" data-n="${esc(k)}" value="${y7has('ud',k)?y7v('ud',k):''}" placeholder="0" onchange="udSet(this,this.value)"></div>`).join('')}
- <div class="addr" style="grid-template-columns:1fr auto;margin-top:10px"><input type="text" id="udnn" placeholder="Naya customer" aria-label="Naya customer"><button class="btn" onclick="udNew()">+ Jodein</button></div>
+ <p class="hint" style="margin:8px 0">Jis customer ka 31/12/2026 tak ka baqaya hai us ka naam aur raqam likh kar jodein. 2027 ke bill isi se shuru honge.</p>
+ ${L.map((k,i)=>`<div class="row" style="gap:8px"><label for="udi${i}" style="min-width:0;flex:1">${esc(k)}${Math.round(B[k]||0)?`<br><small class="muted">2026 app mein ${f(B[k])}</small>`:''}</label><input type="number" inputmode="decimal" enterkeyhint="next" class="udi" style="width:130px" id="udi${i}" data-n="${esc(k)}" value="${y7has('ud',k)?y7v('ud',k):''}" placeholder="0" onchange="udSet(this,this.value)"><button class="x" data-n="${esc(k)}" onclick="udDel(this.dataset.n)" aria-label="${esc(k)} hatayen">✕</button></div>`).join('')}
+ <div class="fld" style="margin-top:10px"><label for="udnn">Customer ka naam</label><input type="text" id="udnn" autocomplete="off" autocapitalize="characters" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#udna').focus()}"></div>
+ <div class="fld"><label for="udna">Opening (31/12/2026 tak ka baqaya)</label><input type="number" inputmode="decimal" id="udna" placeholder="0" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();udNew()}"></div>
+ <button class="btn full" onclick="udNew()">+ Customer jodein</button>
  <button class="btn ghost full" style="margin-top:10px" onclick="OPEN.udo=false;render()">Ho gaya</button></details></div>`}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.classList||!e.target.classList.contains('udi'))return;e.preventDefault();const L=[...document.querySelectorAll('.udi')],i=L.indexOf(e.target);if(L[i+1])L[i+1].focus();else e.target.blur()});
 function udhaarV(){const L=ledger(date),T=L.reduce((a,[,v])=>a+v,0);
