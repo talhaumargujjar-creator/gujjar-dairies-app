@@ -72,17 +72,20 @@ const autoIn=new Set(FD?FD.autoIn||[]:S&&S.mk&&S.mk.ps?S.mk.ps.filter(p=>p.si&&!
 // Fixed lines exactly as on the paper khata (the 21-10 cashbook page), in its order, so the register reads like the
 // khata every day; one-off names of a single day are written on the blank lines. Same lists as the app's SECS.
 // Home delivery is not written here: it is in the Delivery register and the app takes it from the stock by itself.
+// Udhaar: only the owner's 2027 customers, no 2026 names (owner, 02/01/2027); the first 8 are printed, the rest go on the blank lines.
+const udL=[...new Set([...(S&&S.me&&S.me.role==='staff'?S.udn||[]:Object.entries(S&&S.y7&&S.y7.ud||{}).filter(([,x])=>x&&x.v!==''&&x.v!=null).map(x=>x[0])),
+ ...Object.entries(S&&S.days||{}).filter(x=>x[0]>='2027-01-01').flatMap(x=>(x[1].ud||[]).filter(e=>!e.del&&e.n).map(e=>String(e.n).trim().toUpperCase().replace(/\s*\([\d+.\s]*\)$/,'')))])].sort();
 const KH={ex:['TALHA BHAI BC','SHOPPER WALA','BARF','SURF','LABOUR KHARCHI','LABOUR CHAI','SAFAI','LASSI COMMISSION','BADAM','LASSI GLASS','STRAW','ROTI','CHEENI','RUBBER','GAS CYLINDER','DOODH BOTTLE','RIKSHA KIRAYA','PAKOLA BOTTLE','TALHA BHAI KHARCHA','BIKE PETROL','AHMED PETROL','FAIZAN PETROL','QARI SAHAB DOODH','KHARAB / LEAK DOODH','LABOUR DOODH','SADA SHOPPER WALA','ASF'],
  sl:S&&S.me&&S.me.role==='staff'?S.emn||[]:S?(S.em||[]).filter(e=>!e.off).map(e=>e.name):[],cr:['SUZUKI KAAM','DRIVER SALARY','TALHA BHAI GHAR KHARCHA','TALHA BHAI PARCEL'],
- ud:['MUNAWWAR ALI','JHANZAIB COW','DILPASAND','RAHEEL','IMRAN','MOMIN','SAAD UMER','HAJI HOTEL'],
+ ud:udL.slice(0,8),
  bl:['SUZUKI PETROL','WU GHAR KHARCHA','WU GHAR DOODH NASHTA','TALHA CASH SHOP','ROZ RAQAM','TALHA ACCOUNT'],
  sp:["BRADY'S BILL",'DAWN BILL','EGG BILL','NEW EGG BILL','CUP CAKE','BAKERY BILL','PLAIN CAKE','BISCUIT WALA','CH. TAHIR BUTTER','RAZZAQ PAPAY','GOAT MILK','JAZIB GHEE','SUNSHINE'],
- rc:['HAJI HOTEL']};
+ rc:[]};
 // The kharcha lines follow the owner's list in the app (Hisaab → Kharcha → "Kharche ki list badlein") once there is one.
 const XL=(S&&S.xn||[]).filter(x=>!x.off&&x.ln!==false&&(x.kd||'ex')==='ex').sort((a,b)=>(a.ord??1e6)-(b.ord??1e6)).map(x=>x.name);if(!FD&&XL.length)KH.ex=XL;
 // Codes K1..K7 are printed so it is clear which part of the app's Hisaab tab it is; the number is blank lines.
 const SECS=[['K1','KHARCHA (1)',KH.ex,12],['K2','SALARY (1)',KH.sl,3],['K3','GHAR AUR GARI (2)',KH.cr,3],
- ['K4','UDHAAR DIYA (3)',KH.ud,5],['K5','BILL KI RAQAM / OWNER (4)',KH.bl,3],['K6','SUPPLIER (5)',KH.sp,4],['K7','CASH WASOOL',KH.rc,6]];
+ ['K4','UDHAAR DIYA (3)',KH.ud,13-KH.ud.length],['K5','BILL KI RAQAM / OWNER (4)',KH.bl,3],['K6','SUPPLIER (5)',KH.sp,4],['K7','CASH WASOOL',KH.rc,7]];
 // Three columns on page 3 so everything fits one A4 sheet; a long kharcha list gets a column of its own.
 const COLS=[['K1'],['K2','K3','K4'],['K5','K6','K7']];
 const marks='<div class="mk tl"></div><div class="mk tr"></div><div class="mk bl"></div><div class="mk br"></div>';

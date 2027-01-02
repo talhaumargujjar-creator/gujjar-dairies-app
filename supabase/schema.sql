@@ -1066,3 +1066,11 @@ insert into public.sh_items (id, name, g, un, ord, lo, u) values
 on conflict (id) do nothing;
 -- Leak printed shoppers, kept apart to give back to the maker (owner, 01/01/2027).
 insert into public.sh_items (id, name, g, un, ord, u) values ('n27_p_leak','PRINTED SHOPPER LEAK','p','kg',10.5,1) on conflict (id) do nothing;
+
+-- 2027 app: staff write "Udhaar diya" and "Cash wasool", so they need the names in the owner's udhaar opening (never the amounts).
+create or replace function public.ud_names() returns setof text
+language sql stable security definer set search_path = public as $$
+  select substr(key,8) from public.settings where key like 'y27:ud:%' and coalesce(value->>'v','')<>'' and public.is_member() order by 1
+$$;
+revoke all on function public.ud_names() from public, anon;
+grant execute on function public.ud_names() to authenticated;

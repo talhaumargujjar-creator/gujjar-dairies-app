@@ -672,13 +672,13 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='
 const OPEN={};
 const nkey=s=>String(s).trim().toUpperCase().replace(/\s+/g,' ');
 // Names seen in udhaar and wasool, so the same customer is always spelled the same way.
-const custNames=()=>[...new Set([...SECS.ud[1],...SECS.rc[1],...Object.values(S.days).flatMap(D=>[...(D.ud||[]),...(D.rc||[])].filter(r=>!r.del).map(r=>nkey(r.n)))])].sort();
+const custNames=()=>udNames().sort();
 // Line-wise entry like the khata: draft rows per day and section, saved together with "Save karein".
 // The last working day's names come pre-filled with its amount shown faintly; only rows given an amount are saved,
 // so a name left empty today does not come back the next day.
 const DR={};
 const baseN=s=>String(s).trim().replace(/\s*\([\d+.\s]*\)$/,'');
-function prevRows(k,d){for(const x of before(d)){const L=live(norm(S.days[x]),k);if(L.length)return L}return []}
+function prevRows(k,d){for(const x of before(d)){if(x<Y0&&(k==='ud'||k==='rc'))continue;const L=live(norm(S.days[x]),k);if(L.length)return L}return []}
 // Staff phones do not hold the employees table (it has salaries); they get the names alone from emp_names() on sync.
 const emNames=()=>own()?S.em.filter(e=>!e.off).map(e=>e.name):(S.emn||[]);
 // Salary can only be written for an employee made on the Employees page (owner's wish), once there is any.
@@ -686,7 +686,9 @@ const slOnly=()=>emNames().length>0,isEmp=nm=>emNames().some(x=>nkey(x)===nkey(b
 // Marks payments that only move the galla because their monthly amount is already shared over the days.
 const fxTag=(k,nm)=>{const b=nkey(baseN(nm));return (k==='ex'&&fixNames().has(b))||(k==='sl'&&S.em.some(e=>nkey(e.name)===b))?'<br><span class="hint" style="font-size:12px">Munafa mein roz ka hissa, yahan sirf galla</span>':''};
 // Cash wasool only from someone who has udhaar (owner): the name is matched to an udhaar name, and a new name is written only after a yes.
-const udNames=()=>{const N=new Set();for(const D of Object.values(S.days))(D.ud||[]).forEach(e=>{if(!e.del&&e.n)N.add(ubase(e.n))});udOps().forEach(k=>N.add(k));return [...N]};
+// Udhaar names of 2027 only (owner, 02/01/2027): the customers in "Udhaar ki opening" and whoever was given udhaar since Y0; no 2026 names.
+// Staff cannot read the openings, so they get those names alone from ud_names() on sync (S.udn).
+const udNames=()=>{const N=new Set();for(const [d,D] of Object.entries(S.days))if(d>=Y0)(D.ud||[]).forEach(e=>{if(!e.del&&e.n)N.add(ubase(e.n))});(own()?udOps():S.udn||[]).forEach(k=>N.add(k));return [...N]};
 // Money the owner gives back to the shop is written in Cash wasool as OWNR (owner): galla goes up, it is no one's udhaar, and in the Doodh
 // hisaab it undoes a "Bill ki raqam / owner ko" payment for every party that counts that section (Johar), so that baqaya goes back up.
 const OWNR='OWNER SE WASOOL';
@@ -2499,7 +2501,8 @@ async function doSync(){if(!READY)return;sbInit();if(!sb||!navigator.onLine){sta
   if(r!=='pending'&&!noAccess()){await push();if(await pull())redraw=true;if(r!=='delivery'&&await pullTk())redraw=true;if(r==='owner'&&markAI())await push();
    // The rider's phone may read only the routes from settings.
    if(r==='delivery'){const {data,error:re}=await sb.from('settings').select('*').eq('key','routes').maybeSingle();if(!re&&data&&merge('settings',data)){save();redraw=true}}
-   if(r==='staff'){const {data,error:ee}=await sb.rpc('emp_names');if(!ee&&Array.isArray(data)){const L=data.map(x=>typeof x==='string'?x:Object.values(x)[0]);if(JSON.stringify(L)!==JSON.stringify(S.emn||[])){S.emn=L;save();redraw=true}}}}
+   if(r==='staff'){const {data,error:ee}=await sb.rpc('emp_names');if(!ee&&Array.isArray(data)){const L=data.map(x=>typeof x==='string'?x:Object.values(x)[0]);if(JSON.stringify(L)!==JSON.stringify(S.emn||[])){S.emn=L;save();redraw=true}}
+    const {data:un,error:ue}=await sb.rpc('ud_names');if(!ue&&Array.isArray(un)){const L=un.map(x=>typeof x==='string'?x:Object.values(x)[0]);if(JSON.stringify(L)!==JSON.stringify(S.udn||[])){S.udn=L;save();redraw=true}}}}
   lastSync=new Date();syncErr=''}
  catch(e){syncErr=e.message||String(e)}
  finally{busy=false}
